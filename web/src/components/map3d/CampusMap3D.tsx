@@ -339,12 +339,13 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     // Mouse handlers for Orbit, Pan & 3D Click
     const dom = renderer.domElement;
     let isRightClick = false;
+    let isCtrlPanActive = false;
     let clickStartX = 0;
     let clickStartY = 0;
 
     const onMouseDown = (e: MouseEvent) => {
       isDraggingRef.current = true;
-      isRightClick = e.button === 2;
+      isRightClick = e.button === 2 || e.ctrlKey;
       clickStartX = e.clientX;
       clickStartY = e.clientY;
       previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
@@ -371,6 +372,28 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
           }
           lastCursorWorldPosRef.current.copy(hoverHitVec);
         }
+      }
+
+      // Ctrl + Cursor Move: pan the 3D map pane smoothly with cursor movement (no click needed)
+      if (e.ctrlKey && !isDraggingRef.current && !isWalkModeRef.current && e.target === dom) {
+        if (!isCtrlPanActive) {
+          isCtrlPanActive = true;
+          previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
+          return;
+        }
+        const deltaX = e.clientX - previousMousePositionRef.current.x;
+        const deltaY = e.clientY - previousMousePositionRef.current.y;
+        previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
+
+        const factor = Math.max(0.28, aerialAngleRef.current.radius * 0.0018);
+        const forward = new THREE.Vector3(-Math.sin(aerialAngleRef.current.theta), 0, -Math.cos(aerialAngleRef.current.theta));
+        const right = new THREE.Vector3(Math.cos(aerialAngleRef.current.theta), 0, -Math.sin(aerialAngleRef.current.theta));
+        panOffsetRef.current.x += (-right.x * deltaX + forward.x * deltaY) * factor;
+        panOffsetRef.current.z += (-right.z * deltaX + forward.z * deltaY) * factor;
+        return;
+      }
+      if (!e.ctrlKey) {
+        isCtrlPanActive = false;
       }
 
       if (!isDraggingRef.current) return;

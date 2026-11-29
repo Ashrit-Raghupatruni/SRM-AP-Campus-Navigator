@@ -734,6 +734,7 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
 
       // Pointer / Mouse / Wheel Controls
       let isDragging = false;
+      let isCtrlPanActive = false;
       let startX = 0;
       let startY = 0;
       let lastX = 0;
@@ -748,6 +749,32 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
       };
 
       const onMouseMove = (e: MouseEvent) => {
+        // Ctrl + Cursor Move: pan the 2D map pane smoothly with cursor movement
+        if (e.ctrlKey && !isDragging && e.target === canvas) {
+          if (!isCtrlPanActive) {
+            isCtrlPanActive = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            return;
+          }
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+
+          const c = Math.cos(-targetCamRef.current.rotation);
+          const s = Math.sin(-targetCamRef.current.rotation);
+          const wxDelta = (dx * c - dy * s) / targetCamRef.current.scale;
+          const wzDelta = (dx * s + dy * c) / targetCamRef.current.scale;
+
+          targetCamRef.current.x -= wxDelta;
+          targetCamRef.current.z -= wzDelta;
+          return;
+        }
+        if (!e.ctrlKey) {
+          isCtrlPanActive = false;
+        }
+
         if (!isDragging) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
