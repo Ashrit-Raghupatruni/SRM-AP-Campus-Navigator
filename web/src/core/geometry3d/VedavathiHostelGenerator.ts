@@ -98,10 +98,10 @@ export class VedavathiHostelGenerator {
 
     const winMat = new THREE.MeshStandardMaterial({
       color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-      roughness: 0.2,
-      metalness: 0.8,
-      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-      emissiveIntensity: isNight ? 0.95 : 0.0,
+      roughness: 0.25,
+      metalness: 0.15,
+      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+      emissiveIntensity: isNight ? 0.95 : 0.15,
       side: THREE.DoubleSide,
     });
 
@@ -279,13 +279,14 @@ export class VedavathiHostelGenerator {
     headhouse.position.set(centerX, totalHeight + 1.75, centerZ);
     group.add(headhouse);
 
-    group.userData = { name: "Vedavathi Boys' Hostel", feature, floors: 15 };
+    const bldgName = feature.properties?.name || "Vedavathi Boys' Hostel";
+    group.userData = { name: bldgName, feature, floors: 15 };
 
     return {
       group,
       windows,
       labelPos: new THREE.Vector3(centerX, totalHeight + 6, centerZ),
-      name: "Vedavathi Boys' Hostel",
+      name: bldgName,
       category: 'Hostel',
       color: '#f43f5e',
       floors: 15,

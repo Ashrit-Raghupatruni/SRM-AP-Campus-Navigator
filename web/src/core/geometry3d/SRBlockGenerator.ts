@@ -79,10 +79,10 @@ export class SRBlockGenerator {
 
     const glassMat = new THREE.MeshStandardMaterial({
       color: COLOR_RIBBON_GLAZING,
-      roughness: 0.15,
-      metalness: 0.85,
-      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-      emissiveIntensity: isNight ? 0.85 : 0.0,
+      roughness: 0.22,
+      metalness: 0.15,
+      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x0d4a5a,
+      emissiveIntensity: isNight ? 0.85 : 0.22,
       side: THREE.DoubleSide,
     });
 

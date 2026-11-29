@@ -79,6 +79,10 @@ export function classifyBuildingCategory(name: string, props?: any): CampusBuild
     lower.includes('hostel') ||
     lower.includes('ganga') ||
     lower.includes('vedavathi') ||
+    lower.includes('brahmaputra') ||
+    lower.includes('saraswathi') ||
+    lower.includes('teesta') ||
+    lower.includes('teestha') ||
     lower.includes('krishna') ||
     lower.includes('godavari') ||
     lower.includes('narmada') ||
@@ -97,6 +101,7 @@ export function classifyBuildingCategory(name: string, props?: any): CampusBuild
     lower.includes('v block') ||
     lower.includes('homi') ||
     lower.includes('raman') ||
+    lower.includes('nab') ||
     lower.includes('academic') ||
     lower.includes('office') ||
     cat.includes('academic')
@@ -114,8 +119,14 @@ export function isMajorCampusLandmark(name: string): boolean {
     lower.includes('vikram') ||
     lower.includes('homi') ||
     lower.includes('cv raman') ||
+    lower.includes('nab') ||
+    lower.includes('new academic') ||
     lower.includes('ganga') ||
     lower.includes('vedavathi') ||
+    lower.includes('brahmaputra') ||
+    lower.includes('saraswathi') ||
+    lower.includes('teesta') ||
+    lower.includes('teestha') ||
     lower.includes('annapurna') ||
     lower.includes('x-lab') ||
     lower.includes('krishna') ||

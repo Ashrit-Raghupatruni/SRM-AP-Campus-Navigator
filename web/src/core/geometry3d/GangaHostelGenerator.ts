@@ -82,10 +82,10 @@ export class GangaHostelGenerator {
         const winGeo = new THREE.BoxGeometry(0.3, 1.6, 2.2);
         const winMat = new THREE.MeshStandardMaterial({
           color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-          roughness: 0.2,
-          metalness: 0.8,
-          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-          emissiveIntensity: isNight ? 0.95 : 0.0,
+          roughness: 0.25,
+          metalness: 0.15,
+          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+          emissiveIntensity: isNight ? 0.95 : 0.15,
           side: THREE.DoubleSide,
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
@@ -98,10 +98,10 @@ export class GangaHostelGenerator {
         const winGeo = new THREE.BoxGeometry(2.2, 1.6, 0.3);
         const winMat = new THREE.MeshStandardMaterial({
           color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-          roughness: 0.2,
-          metalness: 0.8,
-          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-          emissiveIntensity: isNight ? 0.95 : 0.0,
+          roughness: 0.25,
+          metalness: 0.15,
+          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+          emissiveIntensity: isNight ? 0.95 : 0.15,
           side: THREE.DoubleSide,
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
@@ -137,10 +137,10 @@ export class GangaHostelGenerator {
         const winGeo = new THREE.BoxGeometry(0.3, 1.8, 2.4);
         const winMat = new THREE.MeshStandardMaterial({
           color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-          roughness: 0.2,
-          metalness: 0.8,
-          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-          emissiveIntensity: isNight ? 0.95 : 0.0,
+          roughness: 0.25,
+          metalness: 0.15,
+          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+          emissiveIntensity: isNight ? 0.95 : 0.15,
           side: THREE.DoubleSide,
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
@@ -154,10 +154,10 @@ export class GangaHostelGenerator {
         const winGeo = new THREE.BoxGeometry(2.4, 1.8, 0.3);
         const winMat = new THREE.MeshStandardMaterial({
           color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-          roughness: 0.2,
-          metalness: 0.8,
-          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-          emissiveIntensity: isNight ? 0.95 : 0.0,
+          roughness: 0.25,
+          metalness: 0.15,
+          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+          emissiveIntensity: isNight ? 0.95 : 0.15,
           side: THREE.DoubleSide,
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
@@ -171,10 +171,10 @@ export class GangaHostelGenerator {
         const winGeo = new THREE.BoxGeometry(2.4, 1.8, 0.3);
         const winMat = new THREE.MeshStandardMaterial({
           color: isNight ? COLOR_NIGHT_WINDOW : COLOR_WINDOW_GLASS,
-          roughness: 0.2,
-          metalness: 0.8,
-          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-          emissiveIntensity: isNight ? 0.95 : 0.0,
+          roughness: 0.25,
+          metalness: 0.15,
+          emissive: isNight ? COLOR_NIGHT_WINDOW : 0x1e293b,
+          emissiveIntensity: isNight ? 0.95 : 0.15,
           side: THREE.DoubleSide,
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
@@ -223,13 +223,14 @@ export class GangaHostelGenerator {
     const centerX = (MIN_X + MAX_X) / 2;
     const centerZ = (MIN_Z + MAX_Z) / 2;
 
-    group.userData = { name: "Ganga Boys' Hostel", feature, floors: 26 };
+    const bldgName = feature.properties?.name || "Ganga Boys' Hostel";
+    group.userData = { name: bldgName, feature, floors: 26 };
 
     return {
       group,
       windows,
       labelPos: new THREE.Vector3(centerX, TOTAL_H + 6, centerZ),
-      name: "Ganga Boys' Hostel",
+      name: bldgName,
       category: 'Hostel',
       color: '#f43f5e',
       floors: 26,

@@ -120,61 +120,6 @@
     },
     {
       "type": "Feature",
-      "id": "srmap_bldg_3",
-      "properties": {
-        "@id": "srmap_bldg_3",
-        "name": "Yamuna Hostel",
-        "building": "yes",
-        "building:category": "HOSTEL",
-        "building:levels": "9",
-        "category": "HOSTEL"
-      },
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              80.5079495,
-              16.466482
-            ],
-            [
-              80.5084588,
-              16.4664778
-            ],
-            [
-              80.5084593,
-              16.4663197
-            ],
-            [
-              80.5084265,
-              16.4663194
-            ],
-            [
-              80.5084264,
-              16.4663243
-            ],
-            [
-              80.5079831,
-              16.4663267
-            ],
-            [
-              80.5079832,
-              16.4663228
-            ],
-            [
-              80.5079474,
-              16.4663224
-            ],
-            [
-              80.5079495,
-              16.466482
-            ]
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
       "id": "srmap_bldg_4",
       "properties": {
         "@id": "srmap_bldg_4",
@@ -1145,6 +1090,183 @@
             [
               80.5080686,
               16.4650964
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_bldg_brahmaputra",
+      "properties": {
+        "name": "Brahmaputra Boys' Hostel",
+        "building": "yes",
+        "building:category": "HOSTEL",
+        "building:levels": "26",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.5054696,
+              16.4637156
+            ],
+            [
+              80.5059754,
+              16.4637156
+            ],
+            [
+              80.5059754,
+              16.4632305
+            ],
+            [
+              80.5054696,
+              16.4632305
+            ],
+            [
+              80.5054696,
+              16.4637156
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_bldg_saraswathi",
+      "properties": {
+        "name": "Saraswathi Girls' Hostel",
+        "building": "yes",
+        "building:category": "HOSTEL",
+        "building:levels": "26",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.5045797,
+              16.4637695
+            ],
+            [
+              80.5050856,
+              16.4637695
+            ],
+            [
+              80.5050856,
+              16.4632844
+            ],
+            [
+              80.5045797,
+              16.4632844
+            ],
+            [
+              80.5045797,
+              16.4637695
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_bldg_teesta",
+      "properties": {
+        "name": "Teesta Boys' Hostel",
+        "building": "yes",
+        "building:category": "HOSTEL",
+        "building:levels": "15",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.5059942,
+              16.4648924
+            ],
+            [
+              80.5062658,
+              16.4648924
+            ],
+            [
+              80.5062658,
+              16.4643983
+            ],
+            [
+              80.5057506,
+              16.4643983
+            ],
+            [
+              80.5057506,
+              16.4648924
+            ],
+            [
+              80.5059005,
+              16.4648924
+            ],
+            [
+              80.5059005,
+              16.46456
+            ],
+            [
+              80.5061066,
+              16.46456
+            ],
+            [
+              80.5061066,
+              16.4647397
+            ],
+            [
+              80.5059942,
+              16.4647397
+            ],
+            [
+              80.5059942,
+              16.4648924
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_bldg_nab",
+      "properties": {
+        "name": "NAB (New Academic Block)",
+        "building": "yes",
+        "building:category": "ACADEMIC",
+        "building:levels": "5",
+        "category": "ACADEMIC",
+        "construction": "yes"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.5052729,
+              16.4615237
+            ],
+            [
+              80.5060597,
+              16.4615237
+            ],
+            [
+              80.5060597,
+              16.4609398
+            ],
+            [
+              80.5052729,
+              16.4609398
+            ],
+            [
+              80.5052729,
+              16.4615237
             ]
           ]
         ]

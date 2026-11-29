@@ -247,19 +247,23 @@
         "coordinates": [
           [
             80.5069562,
-            16.4631729
+            16.463173
           ],
           [
-            80.5062813,
+            80.5062817,
             16.4631595
           ],
           [
-            80.5062844,
+            80.5062846,
+            16.4621974
+          ],
+          [
+            80.5062846,
             16.4618507
           ],
           [
-            80.5069434,
-            16.4618522
+            80.5060626,
+            16.4618381
           ]
         ]
       }
@@ -752,6 +756,134 @@
           [
             80.5066169,
             16.4637162
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "custom_path_sr_to_cv",
+      "properties": {
+        "highway": "footway",
+        "name": "SR Block to CV Raman Walkway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.506367,
+            16.4624939
+          ],
+          [
+            80.5062846,
+            16.4624939
+          ],
+          [
+            80.5062846,
+            16.4618381
+          ],
+          [
+            80.5060626,
+            16.4618381
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "custom_path_cv_to_nab",
+      "properties": {
+        "highway": "footway",
+        "name": "CV Raman to NAB Walkway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5060626,
+            16.4618381
+          ],
+          [
+            80.5060878,
+            16.4616737
+          ],
+          [
+            80.5056757,
+            16.4616737
+          ],
+          [
+            80.5056757,
+            16.4615237
+          ],
+          [
+            80.5060878,
+            16.4615237
+          ],
+          [
+            80.5060878,
+            16.4609398
+          ],
+          [
+            80.5069328,
+            16.4609398
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "custom_path_new_hostels",
+      "properties": {
+        "highway": "footway",
+        "name": "West Hostels Promenade"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5062817,
+            16.4631595
+          ],
+          [
+            80.5062817,
+            16.4637515
+          ],
+          [
+            80.5057225,
+            16.4637515
+          ],
+          [
+            80.5048326,
+            16.4637515
+          ],
+          [
+            80.5048326,
+            16.4637156
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "custom_path_teesta",
+      "properties": {
+        "highway": "footway",
+        "name": "Teesta Hostel Walkway"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5062817,
+            16.4637515
+          ],
+          [
+            80.5062817,
+            16.4646229
+          ],
+          [
+            80.5062658,
+            16.4646229
           ]
         ]
       }

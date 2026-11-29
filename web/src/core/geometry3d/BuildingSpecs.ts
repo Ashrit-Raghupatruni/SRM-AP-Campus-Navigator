@@ -1,7 +1,11 @@
 // Authentic building floor counts & palettes for SRM University-AP buildings
 export const BUILDING_FLOOR_COUNTS: Record<string, number> = {
   'ganga': 26,                    // 26-storey iconic landmark high-rise residence for male students
+  'brahmaputra': 26,              // 26-storey boys' residence tower (same design as Ganga)
+  'saraswathi': 26,               // 26-storey girls' residence tower (same design as Ganga)
   'vedavathi': 15,                // 15-storey modern mid-rise boys' residence
+  'teesta': 15,                   // 15-storey boys' residence (same design as Vedavathi)
+  'teestha': 15,
   'cv raman block': 12,           // 12-storey landmark tower (Central Library F12)
   'krishna hostel': 9,            // 9-storey girls' residence tower
   'godavari hostel': 9,           // 9-storey girls' residence tower
@@ -14,6 +18,8 @@ export const BUILDING_FLOOR_COUNTS: Record<string, number> = {
   'homi j. bhabha block': 7,
   'v block': 7,                   // Vikram Sarabhai Academic Block I across 7 levels
   'jc bose block': 5,             // 5-storey research and laboratory facility
+  'nab': 5,                       // New Academic Block (5 floors, under construction)
+  'new academic block': 5,
   'annapurna mess': 2,            // 2-storey central dining facility
   'office': 2,
 };
@@ -30,7 +36,14 @@ export function getBuildingFloors(name: string): number {
 
 export function getBuildingPalette(name: string) {
   const lower = (name || '').toLowerCase();
-  if (lower.includes('ganga') || lower.includes('vedavathi')) {
+  if (
+    lower.includes('ganga') ||
+    lower.includes('vedavathi') ||
+    lower.includes('brahmaputra') ||
+    lower.includes('saraswathi') ||
+    lower.includes('teesta') ||
+    lower.includes('teestha')
+  ) {
     return {
       wallColor: 0x966a55,      // Warm terracotta ochre panels
       accentColor: 0x7c5543,    // Dark terracotta window surround fins

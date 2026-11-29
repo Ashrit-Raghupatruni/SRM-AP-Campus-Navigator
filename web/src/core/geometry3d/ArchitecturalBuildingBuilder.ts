@@ -70,9 +70,9 @@ export class ArchitecturalBuildingBuilder {
         result = CVRamanBlockGenerator.generate(feature, isNight);
       } else if (lower.includes('sr block') || lower.includes('radhakrishnan')) {
         result = SRBlockGenerator.generate(feature, isNight);
-      } else if (lower.includes('ganga')) {
+      } else if (lower.includes('ganga') || lower.includes('brahmaputra') || lower.includes('saraswathi')) {
         result = GangaHostelGenerator.generate(feature, isNight);
-      } else if (lower.includes('vedavathi')) {
+      } else if (lower.includes('vedavathi') || lower.includes('teesta') || lower.includes('teestha')) {
         result = VedavathiHostelGenerator.generate(feature, isNight);
       } else if (lower.includes('annapurna') || lower.includes('mess')) {
         result = AnnapurnaMessGenerator.generate(feature, isNight);
@@ -84,6 +84,8 @@ export class ArchitecturalBuildingBuilder {
         lower.includes('kaveri')
       ) {
         result = ModularHostelGenerator.generate(feature, isNight);
+      } else if (lower.includes('nab') || lower.includes('new academic')) {
+        result = AcademicPavilionGenerator.generate(feature, isNight, 'nab');
       } else if (lower.includes('x-lab') || lower.includes('xlab')) {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'x_lab');
       } else if (lower.includes('jc bose') || lower.includes('j.c. bose') || lower.includes('jcbose')) {

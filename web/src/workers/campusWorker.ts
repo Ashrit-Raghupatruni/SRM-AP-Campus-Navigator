@@ -20,16 +20,25 @@ function getChunkIdForBuilding(name: string): string {
     lower.includes('x-lab') ||
     lower.includes('jc bose') ||
     lower.includes('cv raman') ||
+    lower.includes('nab') ||
+    lower.includes('new academic') ||
     lower.includes('academic') ||
     lower.includes('canopy') ||
     lower.includes('office')
   ) {
     return 'chunk_academic_core';
   }
-  if (lower.includes('ganga') || lower.includes('vedavathi')) {
+  if (
+    lower.includes('ganga') ||
+    lower.includes('vedavathi') ||
+    lower.includes('brahmaputra') ||
+    lower.includes('teesta') ||
+    lower.includes('teestha')
+  ) {
     return 'chunk_boys_hostels';
   }
   if (
+    lower.includes('saraswathi') ||
     lower.includes('yamuna') ||
     lower.includes('narmada') ||
     lower.includes('godavari') ||

@@ -21,8 +21,8 @@ export class CVRamanBlockGenerator {
     // Authentic Material Colors
     const FAÇADE_PRECAST_WHITE = 0xf1f5f9;
     const FAÇADE_DARK_CONCRETE = 0x475569;
-    const CURTAIN_GLASS = 0x38bdf8;
-    const LIBRARY_GLASS = 0x1e3a5f;
+    const CURTAIN_GLASS = 0x1e6b7b;
+    const LIBRARY_GLASS = 0x1e6b7b;
     const VOID_BACKWALL_WARM = 0xfde047;
     const ROOF_GRAVEL = 0x94a3b8;
     const PILOTIS_COLOR = 0x334155;
@@ -74,12 +74,28 @@ export class CVRamanBlockGenerator {
     const westParapet = createBoxMesh(BLDG_MIN_X, WING_DIVIDER_X, WING_HEIGHT, WING_HEIGHT + 1.2, NORTH_Z, SOUTH_Z, FAÇADE_DARK_CONCRETE);
     group.add(westWing, westParapet);
 
-    // Windows on Western Annex Wing
+    // Windows on Western Annex Wing (South, North, West facades)
+    const dayGlassGlow = 0x0d4a5a;
     for (let f = 1; f <= 4; f++) {
       const y = 5.0 + f * 3.0;
-      const winSouth = createBoxMesh(BLDG_MIN_X + 2, WING_DIVIDER_X - 2, y, y + 1.6, SOUTH_Z - 0.2, SOUTH_Z + 0.2, CURTAIN_GLASS, 0.2, 0.8, isNight ? COLOR_NIGHT_WINDOW : 0x000000, isNight ? 0.8 : 0.0);
-      group.add(winSouth);
-      windows.push({ mesh: winSouth, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS });
+      const winSouth = createBoxMesh(
+        BLDG_MIN_X + 2, WING_DIVIDER_X - 2, y, y + 1.6, SOUTH_Z - 0.2, SOUTH_Z + 0.2,
+        CURTAIN_GLASS, 0.25, 0.15, isNight ? COLOR_NIGHT_WINDOW : dayGlassGlow, isNight ? 0.8 : 0.22
+      );
+      const winNorth = createBoxMesh(
+        BLDG_MIN_X + 2, WING_DIVIDER_X - 2, y, y + 1.6, NORTH_Z - 0.2, NORTH_Z + 0.2,
+        CURTAIN_GLASS, 0.25, 0.15, isNight ? COLOR_NIGHT_WINDOW : dayGlassGlow, isNight ? 0.8 : 0.22
+      );
+      const winWest = createBoxMesh(
+        BLDG_MIN_X - 0.2, BLDG_MIN_X + 0.2, y, y + 1.6, NORTH_Z + 2, SOUTH_Z - 2,
+        CURTAIN_GLASS, 0.25, 0.15, isNight ? COLOR_NIGHT_WINDOW : dayGlassGlow, isNight ? 0.8 : 0.22
+      );
+      group.add(winSouth, winNorth, winWest);
+      windows.push(
+        { mesh: winSouth, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS },
+        { mesh: winNorth, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS },
+        { mesh: winWest, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS }
+      );
     }
 
     // 3. 12-Story Main Tower Solid Blocks (Flanking the center void)
@@ -119,14 +135,14 @@ export class CVRamanBlockGenerator {
       { mesh: upperVoidGlow, nightColor: 0xfbbf24, dayColor: VOID_BACKWALL_WARM }
     );
 
-    const lowerRailing = createBoxMesh(VOID_MIN_X, VOID_MAX_X, LOWER_VOID_MIN_Y + 0.2, LOWER_VOID_MIN_Y + 1.4, NORTH_Z - 0.1, NORTH_Z + 0.1, CURTAIN_GLASS, 0.1, 0.8);
-    const upperRailing = createBoxMesh(VOID_MIN_X, VOID_MAX_X, UPPER_VOID_MIN_Y + 0.2, UPPER_VOID_MIN_Y + 1.4, NORTH_Z - 0.1, NORTH_Z + 0.1, CURTAIN_GLASS, 0.1, 0.8);
+    const lowerRailing = createBoxMesh(VOID_MIN_X, VOID_MAX_X, LOWER_VOID_MIN_Y + 0.2, LOWER_VOID_MIN_Y + 1.4, NORTH_Z - 0.1, NORTH_Z + 0.1, CURTAIN_GLASS, 0.25, 0.15, dayGlassGlow, 0.22);
+    const upperRailing = createBoxMesh(VOID_MIN_X, VOID_MAX_X, UPPER_VOID_MIN_Y + 0.2, UPPER_VOID_MIN_Y + 1.4, NORTH_Z - 0.1, NORTH_Z + 0.1, CURTAIN_GLASS, 0.25, 0.15, dayGlassGlow, 0.22);
     group.add(lowerRailing, upperRailing);
 
     // North Facade Vertical Sky-Blue Glass Curtain Spines
     const spineW = 3.6;
-    const leftGlassSpine = createBoxMesh(VOID_MIN_X - spineW, VOID_MIN_X, 5.0, TOWER_HEIGHT, NORTH_Z - 0.3, NORTH_Z + 0.2, CURTAIN_GLASS, 0.1, 0.6);
-    const rightGlassSpine = createBoxMesh(VOID_MAX_X, VOID_MAX_X + spineW, 5.0, TOWER_HEIGHT, NORTH_Z - 0.3, NORTH_Z + 0.2, CURTAIN_GLASS, 0.1, 0.6);
+    const leftGlassSpine = createBoxMesh(VOID_MIN_X - spineW, VOID_MIN_X, 5.0, TOWER_HEIGHT, NORTH_Z - 0.3, NORTH_Z + 0.2, CURTAIN_GLASS, 0.25, 0.15, dayGlassGlow, 0.22);
+    const rightGlassSpine = createBoxMesh(VOID_MAX_X, VOID_MAX_X + spineW, 5.0, TOWER_HEIGHT, NORTH_Z - 0.3, NORTH_Z + 0.2, CURTAIN_GLASS, 0.25, 0.15, dayGlassGlow, 0.22);
     group.add(leftGlassSpine, rightGlassSpine);
 
     // 5. South Facade (Facing Main Boulevard) Windows & Horizontal Slab Ribbons (Floors 1-9)
@@ -142,9 +158,9 @@ export class CVRamanBlockGenerator {
         y + 0.5, y + 2.2,
         SOUTH_Z - 0.15, SOUTH_Z + 0.25,
         CURTAIN_GLASS,
-        0.15, 0.8,
-        isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-        isNight ? 0.75 : 0.0
+        0.25, 0.15,
+        isNight ? COLOR_NIGHT_WINDOW : dayGlassGlow,
+        isNight ? 0.75 : 0.22
       );
       group.add(southWin);
       windows.push({ mesh: southWin, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS });
@@ -158,9 +174,9 @@ export class CVRamanBlockGenerator {
         y + 0.5, y + 2.2,
         NORTH_Z + 3.0, SOUTH_Z - 3.0,
         CURTAIN_GLASS,
-        0.15, 0.8,
-        isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-        isNight ? 0.75 : 0.0
+        0.25, 0.15,
+        isNight ? COLOR_NIGHT_WINDOW : dayGlassGlow,
+        isNight ? 0.75 : 0.22
       );
       group.add(eastWin);
       windows.push({ mesh: eastWin, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS });
@@ -171,13 +187,13 @@ export class CVRamanBlockGenerator {
     const libYMax = TOWER_HEIGHT - 1.0; // ~41.0m
 
     // North Library Glass
-    const libNorth = createBoxMesh(WING_DIVIDER_X - 0.3, BLDG_MAX_X + 0.3, libYMin, libYMax, NORTH_Z - 0.3, NORTH_Z + 0.2, LIBRARY_GLASS, 0.1, 0.8, isNight ? 0x38bdf8 : 0x000000, isNight ? 0.9 : 0.0);
+    const libNorth = createBoxMesh(WING_DIVIDER_X - 0.3, BLDG_MAX_X + 0.3, libYMin, libYMax, NORTH_Z - 0.3, NORTH_Z + 0.2, LIBRARY_GLASS, 0.25, 0.15, isNight ? 0x38bdf8 : dayGlassGlow, isNight ? 0.9 : 0.25);
     // South Library Glass
-    const libSouth = createBoxMesh(WING_DIVIDER_X - 0.3, BLDG_MAX_X + 0.3, libYMin, libYMax, SOUTH_Z - 0.2, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.1, 0.8, isNight ? 0x38bdf8 : 0x000000, isNight ? 0.9 : 0.0);
+    const libSouth = createBoxMesh(WING_DIVIDER_X - 0.3, BLDG_MAX_X + 0.3, libYMin, libYMax, SOUTH_Z - 0.2, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.25, 0.15, isNight ? 0x38bdf8 : dayGlassGlow, isNight ? 0.9 : 0.25);
     // East Library Glass
-    const libEast = createBoxMesh(BLDG_MAX_X - 0.2, BLDG_MAX_X + 0.3, libYMin, libYMax, NORTH_Z - 0.3, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.1, 0.8, isNight ? 0x38bdf8 : 0x000000, isNight ? 0.9 : 0.0);
+    const libEast = createBoxMesh(BLDG_MAX_X - 0.2, BLDG_MAX_X + 0.3, libYMin, libYMax, NORTH_Z - 0.3, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.25, 0.15, isNight ? 0x38bdf8 : dayGlassGlow, isNight ? 0.9 : 0.25);
     // West Library Glass
-    const libWest = createBoxMesh(WING_DIVIDER_X - 0.3, WING_DIVIDER_X + 0.2, libYMin, libYMax, NORTH_Z - 0.3, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.1, 0.8, isNight ? 0x38bdf8 : 0x000000, isNight ? 0.9 : 0.0);
+    const libWest = createBoxMesh(WING_DIVIDER_X - 0.3, WING_DIVIDER_X + 0.2, libYMin, libYMax, NORTH_Z - 0.3, SOUTH_Z + 0.3, LIBRARY_GLASS, 0.25, 0.15, isNight ? 0x38bdf8 : dayGlassGlow, isNight ? 0.9 : 0.25);
 
     group.add(libNorth, libSouth, libEast, libWest);
     windows.push(

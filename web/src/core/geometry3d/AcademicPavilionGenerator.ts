@@ -12,7 +12,7 @@ export class AcademicPavilionGenerator {
   static generate(
     feature: any,
     isNight: boolean,
-    buildingType: 'v_block' | 'homi_bhabha' | 'x_lab' | 'jc_bose' | 'office' = 'v_block'
+    buildingType: 'v_block' | 'homi_bhabha' | 'x_lab' | 'jc_bose' | 'office' | 'nab' = 'v_block'
   ): ArchitecturalMeshResult {
     const group = new THREE.Group();
     const windows: { mesh: THREE.Mesh; nightColor: number; dayColor: number }[] = [];
@@ -34,6 +34,9 @@ export class AcademicPavilionGenerator {
     if (buildingType === 'x_lab') {
       levels = 7;
       bldgName = 'X-Lab';
+    } else if (buildingType === 'nab') {
+      levels = 5;
+      bldgName = 'NAB (New Academic Block)';
     } else if (buildingType === 'jc_bose') {
       levels = 5;
       bldgName = 'JC Bose Block';
