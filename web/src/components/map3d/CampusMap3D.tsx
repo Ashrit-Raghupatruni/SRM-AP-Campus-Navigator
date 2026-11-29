@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { latLngToLocal } from '../../core/geo';
 import { ArchitecturalBuildingBuilder } from '../../core/geometry3d/ArchitecturalBuildingBuilder';
@@ -8,6 +8,10 @@ export type { CampusLabel };
 
 import { getBuildingFloors, getBuildingPalette, BUILDING_FLOOR_COUNTS } from '../../core/geometry3d/BuildingSpecs';
 export { getBuildingFloors, getBuildingPalette, BUILDING_FLOOR_COUNTS };
+
+export interface CampusMap3DHandle {
+  setWalkControl: (dir: 'front' | 'back' | 'left' | 'right', active: boolean) => void;
+}
 
 interface CampusMap3DProps {
   buildingsGeoJSON: any;
@@ -19,25 +23,31 @@ interface CampusMap3DProps {
   activeRoute: RouteResult | null;
   activeFilter: string;
   isWalkMode: boolean;
+  walkPov: '1st' | '3rd';
   isAngleLocked: boolean;
   onSelectBuilding: (name: string, feature: any) => void;
   onLabelsUpdate?: (labels: CampusLabel[]) => void;
 }
 
-export const CampusMap3D: React.FC<CampusMap3DProps> = ({
-  buildingsGeoJSON,
-  pathsGeoJSON,
-  roadsGeoJSON,
-  groundsGeoJSON,
-  sportsGeoJSON,
-  solarInfo,
-  activeRoute,
-  activeFilter,
-  isWalkMode,
-  isAngleLocked,
-  onSelectBuilding,
-  onLabelsUpdate,
-}) => {
+export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
+  (
+    {
+      buildingsGeoJSON,
+      pathsGeoJSON,
+      roadsGeoJSON,
+      groundsGeoJSON,
+      sportsGeoJSON,
+      solarInfo,
+      activeRoute,
+      activeFilter,
+      isWalkMode,
+      walkPov,
+      isAngleLocked,
+      onSelectBuilding,
+      onLabelsUpdate,
+    },
+    ref
+  ) => {
   const mountRef = useRef<HTMLDivElement>(null);
 
   // References to dynamic lights and scene elements
@@ -73,11 +83,27 @@ export const CampusMap3D: React.FC<CampusMap3DProps> = ({
   const walkHeadingRef = useRef(-Math.PI / 2);
   const walkPitchRef = useRef(0.0);
 
-  // Keep live refs for isWalkMode and isAngleLocked to avoid stale closures & scene teardown
+  // Keep live refs for isWalkMode, walkPov, and isAngleLocked to avoid stale closures & scene teardown
   const isWalkModeRef = useRef(isWalkMode);
   isWalkModeRef.current = isWalkMode;
+  const walkPovRef = useRef(walkPov);
+  walkPovRef.current = walkPov;
   const isAngleLockedRef = useRef(isAngleLocked);
   isAngleLockedRef.current = isAngleLocked;
+
+  // Virtual D-pad button controls state (Front/Back/Left/Right)
+  const virtualWalkControlsRef = useRef<{ front: boolean; back: boolean; left: boolean; right: boolean }>({
+    front: false,
+    back: false,
+    left: false,
+    right: false,
+  });
+
+  useImperativeHandle(ref, () => ({
+    setWalkControl: (dir, active) => {
+      virtualWalkControlsRef.current[dir] = active;
+    },
+  }));
 
   // Cache road and pathway line segments for exact street-level snapping
   const roadSegmentsRef = useRef<{ a: THREE.Vector3; b: THREE.Vector3 }[]>([]);
@@ -185,13 +211,28 @@ export const CampusMap3D: React.FC<CampusMap3DProps> = ({
       walkPitchRef.current = 0.0;
       walkHeadingRef.current = roadHeading;
 
-      // Immediately synchronize 1st-person street-level camera on the road
-      currentCamPosRef.current.set(targetX, 1.8, targetZ);
-      currentCamLookRef.current.set(
-        targetX + Math.cos(roadHeading) * 20,
-        1.8,
-        targetZ + Math.sin(roadHeading) * 20
-      );
+      // Immediately synchronize camera on the road without flying through void
+      if (walkPovRef.current === '1st') {
+        currentCamPosRef.current.set(targetX, 1.8, targetZ);
+        currentCamLookRef.current.set(
+          targetX + Math.cos(roadHeading) * 20,
+          1.8,
+          targetZ + Math.sin(roadHeading) * 20
+        );
+      } else {
+        const chaseDist = 7.5;
+        const chaseH = 3.8;
+        currentCamPosRef.current.set(
+          targetX - Math.cos(roadHeading) * chaseDist,
+          chaseH,
+          targetZ - Math.sin(roadHeading) * chaseDist
+        );
+        currentCamLookRef.current.set(
+          targetX + Math.cos(roadHeading) * 8,
+          1.8,
+          targetZ + Math.sin(roadHeading) * 8
+        );
+      }
     }
   }, [isWalkMode]);
 
@@ -463,27 +504,28 @@ export const CampusMap3D: React.FC<CampusMap3DProps> = ({
       if (!isTabVisible) return;
       animId = requestAnimationFrame(animate);
 
-      // Path-constrained 1st-person walking movement (no off-path strafing)
+      // Path-constrained walking movement (keyboard Arrows/WASD + on-screen Front/Back/Left/Right)
       if (isWalkModeRef.current) {
         const moveSpeed = 0.75;
         const heading = walkHeadingRef.current;
         const forward = new THREE.Vector3(Math.cos(heading), 0, Math.sin(heading));
 
         const keys = keysPressedRef.current;
+        const vCtrl = virtualWalkControlsRef.current;
         let moved = false;
-        if (keys['w'] || keys['arrowup']) {
+        if (keys['w'] || keys['arrowup'] || vCtrl.front) {
           walkPosRef.current.addScaledVector(forward, moveSpeed);
           moved = true;
         }
-        if (keys['s'] || keys['arrowdown']) {
+        if (keys['s'] || keys['arrowdown'] || vCtrl.back) {
           walkPosRef.current.addScaledVector(forward, -moveSpeed);
           moved = true;
         }
-        if (keys['a'] || keys['arrowleft']) {
-          walkHeadingRef.current -= 0.03;
+        if (keys['a'] || keys['arrowleft'] || vCtrl.left) {
+          walkHeadingRef.current -= 0.035;
         }
-        if (keys['d'] || keys['arrowright']) {
-          walkHeadingRef.current += 0.03;
+        if (keys['d'] || keys['arrowright'] || vCtrl.right) {
+          walkHeadingRef.current += 0.035;
         }
 
         // Constrain walk position strictly onto the nearest road/path segment
@@ -511,13 +553,29 @@ export const CampusMap3D: React.FC<CampusMap3DProps> = ({
         const wh = walkHeadingRef.current;
         const pitch = walkPitchRef.current;
 
-        // 1st Person POV only: Eye level at 1.8m looking forward along path
-        targetCamPos.set(wp.x, 1.8, wp.z);
-        targetCamLook.set(
-          wp.x + Math.cos(wh) * 30,
-          1.8 + Math.sin(pitch) * 30,
-          wp.z + Math.sin(wh) * 30
-        );
+        if (walkPovRef.current === '1st') {
+          // 1st Person POV: Eye level at 1.8m looking forward along path
+          targetCamPos.set(wp.x, 1.8, wp.z);
+          targetCamLook.set(
+            wp.x + Math.cos(wh) * 30,
+            1.8 + Math.sin(pitch) * 30,
+            wp.z + Math.sin(wh) * 30
+          );
+        } else {
+          // 3rd Person POV (no person/avatar mesh): Elevated chase view behind & above path point
+          const chaseDist = 7.5;
+          const chaseHeight = 3.8;
+          targetCamPos.set(
+            wp.x - Math.cos(wh) * chaseDist,
+            chaseHeight,
+            wp.z - Math.sin(wh) * chaseDist
+          );
+          targetCamLook.set(
+            wp.x + Math.cos(wh) * 8,
+            1.8 + Math.sin(pitch) * 12,
+            wp.z + Math.sin(wh) * 8
+          );
+        }
       } else {
         // Aerial Orbit Mode
         const { theta, phi, radius } = aerialAngleRef.current;
@@ -866,9 +924,10 @@ export const CampusMap3D: React.FC<CampusMap3DProps> = ({
     };
   }, [activeRoute]);
 
-  return (
-    <div className="w-full h-full relative overflow-hidden select-none">
-      <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-    </div>
-  );
-};
+    return (
+      <div className="w-full h-full relative overflow-hidden select-none">
+        <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      </div>
+    );
+  }
+);

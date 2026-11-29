@@ -7,6 +7,7 @@ import {
   Lock,
   Unlock,
   Footprints,
+  Eye,
   User,
   Clock,
   Shield,
@@ -17,8 +18,13 @@ import {
   Minus,
   Compass,
   Crosshair,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import { CampusMap2D, CampusMap2DHandle } from './components/map/CampusMap2D';
+import type { CampusMap3DHandle } from './components/map3d/CampusMap3D';
 import { CampusLabel } from './types/campus';
 import { getBuildingFloors } from './core/geometry3d/BuildingSpecs';
 import { FloorSelector } from './components/map/FloorSelector';
@@ -63,6 +69,7 @@ export default function App() {
 
   // Navigation & View Mode
   const map2DRef = useRef<CampusMap2DHandle>(null);
+  const map3DRef = useRef<CampusMap3DHandle>(null);
   const [map2DRotation, setMap2DRotation] = useState<number>(-Math.PI / 2);
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedFloor, setSelectedFloor] = useState<number | null>(null);
@@ -71,6 +78,7 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [isAngleLocked, setIsAngleLocked] = useState(false);
   const [isWalkMode, setIsWalkMode] = useState(false);
+  const [walkPov, setWalkPov] = useState<'1st' | '3rd'>('1st');
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
 
   // Community Contribution & Admin Verification State
@@ -346,6 +354,7 @@ export default function App() {
         {viewMode === '3D' ? (
           <Suspense fallback={<CampusEngineLoading status={loadingStatus} />}>
             <LazyCampusMap3D
+              ref={map3DRef}
               buildingsGeoJSON={buildingsData}
               pathsGeoJSON={pathsData}
               roadsGeoJSON={roadsData}
@@ -355,6 +364,7 @@ export default function App() {
               activeRoute={activeRoute}
               activeFilter={activeFilter}
               isWalkMode={isWalkMode}
+              walkPov={walkPov}
               isAngleLocked={isAngleLocked}
               onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
               onLabelsUpdate={setCampusLabels}
@@ -618,6 +628,18 @@ export default function App() {
           <span>{isWalkMode ? 'Walking' : 'Walk'}</span>
         </button>
 
+        {/* 1st / 3rd Person POV Toggle when in Walk Mode */}
+        {isWalkMode && (
+          <button
+            onClick={() => setWalkPov(walkPov === '1st' ? '3rd' : '1st')}
+            className="flex items-center gap-1.5 bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-slate-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-teal-400 shadow-2xl transition-all cursor-pointer"
+            title="Toggle 1st Person / 3rd Person camera"
+          >
+            {walkPov === '1st' ? <Eye className="w-4 h-4" /> : <User className="w-4 h-4" />}
+            <span>{walkPov} POV</span>
+          </button>
+        )}
+
         {/* Recenter Campus Origin Button */}
         <button
           onClick={() => {
@@ -661,6 +683,61 @@ export default function App() {
           )}
         </button>
       </div>
+
+      {/* On-Screen Walk D-Pad Controls (Front / Left / Right / Back along paths) */}
+      {viewMode === '3D' && isWalkMode && (
+        <div className="absolute bottom-6 left-6 z-40 pointer-events-auto bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-2.5 shadow-2xl grid grid-cols-3 gap-1.5 select-none">
+          <div />
+          <button
+            onPointerDown={() => map3DRef.current?.setWalkControl('front', true)}
+            onPointerUp={() => map3DRef.current?.setWalkControl('front', false)}
+            onPointerLeave={() => map3DRef.current?.setWalkControl('front', false)}
+            onPointerCancel={() => map3DRef.current?.setWalkControl('front', false)}
+            className="w-11 h-11 rounded-2xl bg-slate-800/90 hover:bg-teal-500 hover:text-slate-950 active:scale-95 text-slate-100 flex flex-col items-center justify-center transition-all cursor-pointer"
+            title="Move Forward along path (Up Arrow / W)"
+          >
+            <ArrowUp className="w-4 h-4" />
+            <span className="text-[9px] font-bold leading-none mt-0.5">Front</span>
+          </button>
+          <div />
+
+          <button
+            onPointerDown={() => map3DRef.current?.setWalkControl('left', true)}
+            onPointerUp={() => map3DRef.current?.setWalkControl('left', false)}
+            onPointerLeave={() => map3DRef.current?.setWalkControl('left', false)}
+            onPointerCancel={() => map3DRef.current?.setWalkControl('left', false)}
+            className="w-11 h-11 rounded-2xl bg-slate-800/90 hover:bg-teal-500 hover:text-slate-950 active:scale-95 text-slate-100 flex flex-col items-center justify-center transition-all cursor-pointer"
+            title="Turn Left (Left Arrow / A)"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-[9px] font-bold leading-none mt-0.5">Left</span>
+          </button>
+
+          <button
+            onPointerDown={() => map3DRef.current?.setWalkControl('back', true)}
+            onPointerUp={() => map3DRef.current?.setWalkControl('back', false)}
+            onPointerLeave={() => map3DRef.current?.setWalkControl('back', false)}
+            onPointerCancel={() => map3DRef.current?.setWalkControl('back', false)}
+            className="w-11 h-11 rounded-2xl bg-slate-800/90 hover:bg-teal-500 hover:text-slate-950 active:scale-95 text-slate-100 flex flex-col items-center justify-center transition-all cursor-pointer"
+            title="Move Back along path (Down Arrow / S)"
+          >
+            <ArrowDown className="w-4 h-4" />
+            <span className="text-[9px] font-bold leading-none mt-0.5">Back</span>
+          </button>
+
+          <button
+            onPointerDown={() => map3DRef.current?.setWalkControl('right', true)}
+            onPointerUp={() => map3DRef.current?.setWalkControl('right', false)}
+            onPointerLeave={() => map3DRef.current?.setWalkControl('right', false)}
+            onPointerCancel={() => map3DRef.current?.setWalkControl('right', false)}
+            className="w-11 h-11 rounded-2xl bg-slate-800/90 hover:bg-teal-500 hover:text-slate-950 active:scale-95 text-slate-100 flex flex-col items-center justify-center transition-all cursor-pointer"
+            title="Turn Right (Right Arrow / D)"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span className="text-[9px] font-bold leading-none mt-0.5">Right</span>
+          </button>
+        </div>
+      )}
 
       {/* Pop-up Time Slider if open */}
       {isTimePickerOpen && (
