@@ -7,7 +7,6 @@ import {
   Lock,
   Unlock,
   Footprints,
-  Eye,
   User,
   Clock,
   Shield,
@@ -72,7 +71,6 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [isAngleLocked, setIsAngleLocked] = useState(false);
   const [isWalkMode, setIsWalkMode] = useState(false);
-  const [walkPov, setWalkPov] = useState<'1st' | '3rd'>('1st');
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
 
   // Community Contribution & Admin Verification State
@@ -357,7 +355,6 @@ export default function App() {
               activeRoute={activeRoute}
               activeFilter={activeFilter}
               isWalkMode={isWalkMode}
-              walkPov={walkPov}
               isAngleLocked={isAngleLocked}
               onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
               onLabelsUpdate={setCampusLabels}
@@ -620,18 +617,6 @@ export default function App() {
           <Footprints className="w-4 h-4" />
           <span>{isWalkMode ? 'Walking' : 'Walk'}</span>
         </button>
-
-        {/* 1st / 3rd Person POV Toggle when in Walk Mode */}
-        {isWalkMode && (
-          <button
-            onClick={() => setWalkPov(walkPov === '1st' ? '3rd' : '1st')}
-            className="flex items-center gap-1.5 bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-slate-500 rounded-2xl px-3 py-2.5 text-xs font-bold text-teal-400 shadow-2xl transition-all cursor-pointer"
-            title="Toggle 1st Person / 3rd Person camera"
-          >
-            {walkPov === '1st' ? <Eye className="w-4 h-4" /> : <User className="w-4 h-4" />}
-            <span>{walkPov} POV</span>
-          </button>
-        )}
 
         {/* Recenter Campus Origin Button */}
         <button

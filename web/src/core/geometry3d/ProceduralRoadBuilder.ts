@@ -390,25 +390,7 @@ export class ProceduralRoadBuilder {
       }
     }
 
-    // 5. MANICURED LANDSCAPE GREEN BERMS & ROADSIDE TREES (Photos 1, 2, 4)
-    // Smooth elevated grass mounds between the road kerb and V-Block / Homi J Bhabha facade
-    const bermMat = new THREE.MeshStandardMaterial({
-      color: 0x2e7d32, // Lush vibrant campus green
-      roughness: 0.9,
-      metalness: 0.05,
-    });
-
-    const bermW = acadRoadL * 0.96;
-    const bermD = 6.5;
-    const bermGeo = new THREE.CylinderGeometry(bermD / 2, bermD / 2, bermW, 16, 1, false, 0, Math.PI);
-    bermGeo.rotateZ(Math.PI / 2);
-    bermGeo.scale(1.0, 0.22, 1.0); // Gentle parabolic mound
-    const bermMesh = new THREE.Mesh(bermGeo, bermMat);
-    bermMesh.position.set(acadRoadCX, 0.05, -46.5);
-    bermMesh.receiveShadow = true;
-    root.add(bermMesh);
-
-    // Procedural Landscape Foliage Trees & Shrubs along the academic boulevard (Photos 1, 2, 4)
+    // 5. ROADSIDE TREES (without green grass berm in front of V-Block & Homi Bhabha entrance)
     const foliageMat = new THREE.MeshStandardMaterial({
       color: 0x1e5a22,
       roughness: 0.85,
@@ -419,15 +401,12 @@ export class ProceduralRoadBuilder {
       roughness: 0.9,
     });
 
-    // Regular rhythm of compact rounded ornamental trees along the green berm (Photo 1 & Photo 4)
-    // Clear entrance zones: keep V-Block main entrances (X: ~55m to 75m, X: ~90m to 125m central breezeway) completely unobstructed
+    // Clear entrance zones: keep V-Block & Homi Bhabha entrance portals completely unobstructed
     for (let x = acadRoadCX - acadRoadL / 2 + 8.0; x <= acadRoadCX + acadRoadL / 2 - 8.0; x += 11.5) {
-      // Skip trees directly in front of V-Block entrance portals and the central breezeway plaza
       if ((x >= 52.0 && x <= 78.0) || (x >= 92.0 && x <= 126.0)) {
         continue;
       }
 
-      // Tree trunk
       const treeTrunk = new THREE.Mesh(
         new THREE.CylinderGeometry(0.2, 0.28, 2.8, 8),
         trunkMat
@@ -435,7 +414,6 @@ export class ProceduralRoadBuilder {
       treeTrunk.position.set(x, 1.4, -46.5);
       treeTrunk.castShadow = true;
 
-      // Canopy foliage (dome-shaped campus shade tree)
       const treeCrown = new THREE.Mesh(
         new THREE.SphereGeometry(2.4, 8, 8),
         foliageMat
@@ -444,13 +422,6 @@ export class ProceduralRoadBuilder {
       treeCrown.scale.set(1.1, 0.9, 1.1);
       treeCrown.castShadow = true;
       root.add(treeTrunk, treeCrown);
-
-      // Low ornamental trimmed shrubs flanking tree bases (Photo 1)
-      const shrub1 = new THREE.Mesh(new THREE.SphereGeometry(0.7, 6, 6), bermMat);
-      shrub1.position.set(x - 1.4, 0.45, -46.5);
-      const shrub2 = new THREE.Mesh(new THREE.SphereGeometry(0.7, 6, 6), bermMat);
-      shrub2.position.set(x + 1.4, 0.45, -46.5);
-      root.add(shrub1, shrub2);
     }
 
     return root;

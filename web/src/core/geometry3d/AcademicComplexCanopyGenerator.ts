@@ -235,12 +235,9 @@ export class AcademicComplexCanopyGenerator {
     kioskEmblem.position.set(kioskX - 2.2, 3.7, kioskZ + 2.0);
     group.add(kioskBody, kioskWin, kioskEmblem);
 
-    // 5. Perimeter Landscaping: Hedge Planters, Courtyard Trees & Back Red/Yellow Shrubs (Images 1-5)
+    // 5. Perimeter Landscaping: Street & Courtyard Trees (No front entrance green grass or back red/yellow planters)
     const trunkBrownMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
     const leafGreenMat = new THREE.MeshStandardMaterial({ color: 0x2e6f1e, roughness: 0.8 });
-    const hedgeGreenMat = new THREE.MeshStandardMaterial({ color: 0x3f7d20, roughness: 0.85 });
-    const redShrubMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.8 });
-    const yellowShrubMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.8 });
 
     const addStreetTree = (tx: number, tz: number, scale = 1.0) => {
       const tTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.24 * scale, 2.8 * scale, 8), trunkBrownMat);
@@ -251,13 +248,9 @@ export class AcademicComplexCanopyGenerator {
       group.add(tTrunk, tCrown);
     };
 
-    // Front South Boulevard Rectangular Hedge Planters & Trees
+    // Front South Boulevard Street Trees (clear of central entrance & without green grass strips)
     for (let x = vMinX + 4; x <= hMaxX - 12; x += 13.5) {
-      if (x > vMaxX - 2 && x < hMinX + 2) continue;
-      const hedge = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.95, 1.8), hedgeGreenMat);
-      hedge.position.set(x, 0.475, maxZ + 6.5);
-      hedge.castShadow = true;
-      group.add(hedge);
+      if (x > vMaxX - 4 && x < hMinX + 4) continue;
       addStreetTree(x, maxZ + 4.8, 1.05);
     }
 
@@ -267,15 +260,8 @@ export class AcademicComplexCanopyGenerator {
       addStreetTree(hMinX - 4.0, z, 0.65);
     }
 
-    // Back/North Promenade Square Planters with Red & Yellow Ornamental Shrubs (Images 4 & 5)
+    // Back/North Promenade Street Trees only (red & yellow planters completely removed)
     for (let x = vMinX + 10; x <= hMaxX - 8; x += 18.0) {
-      const bedBase = createBoxMesh(x - 3.2, x + 3.2, 0, 0.35, minZ - 9.0, minZ - 3.8, 0x1e293b, 0.7);
-      const bedGrass = createBoxMesh(x - 2.9, x + 2.9, 0.35, 0.45, minZ - 8.7, minZ - 4.1, 0x3f7d20, 0.9);
-      const redDome = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), redShrubMat);
-      redDome.position.set(x - 1.2, 0.95, minZ - 6.4);
-      const yellowDome = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), yellowShrubMat);
-      yellowDome.position.set(x + 1.2, 0.85, minZ - 6.4);
-      group.add(bedBase, bedGrass, redDome, yellowDome);
       addStreetTree(x + 8.5, minZ - 5.5, 1.0);
     }
 
