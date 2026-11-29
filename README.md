@@ -14,10 +14,16 @@
    - **Stylized 2D Game Map (`CampusMap2D`):** Crisp isometric-inspired 2D vector canvas with Day/Night themes, interactive building/room selection, and live A* pedestrian routing.
    - **Three.js 3D Architectural Campus (`CampusMap3D`):** Authentic procedural 3D models of every major block, including:
      - **V Block & Homi J. Bhabha Block:** Full space-frame canopy roof, skybridges, vertical beige ribbed panels, teal-blue curtain glass, pale mint spandrels, and landscaped central courtyard.
-     - **CV Raman Block (12F + Central Library):** Precast white & dark concrete tower with sky-atrium voids, panoramic L10–12 Central Library glazing, and 5F western annex.
-     - **SR Block (9F), X-Lab (7F), JC Bose Block (5F), NAB — New Academic Block (5F, under construction):** Modern academic pavilions.
+     - **CV Raman Block (12F + Central Library):** Verified 27-vertex footprint from Google Earth GIS, precast white & dark concrete tower with sky-atrium voids, panoramic L10–12 Central Library glazing, and 5F western annex.
+     - **NAB — New Academic Block (12F / 9F / 7F):** Symmetrical 3-arc stepped masterplan (1st Arc 12F center apex, 2nd Arc 9F middle wings, 3rd Arc 7F outer wings) with twin green lightwells, stepped terraces, and V-Block color & facade styling.
+     - **SR Block (9F), X-Lab (7F), JC Bose Block (5F):** Modern academic pavilions with authentic solar glazing.
      - **Hostel Towers:** **Ganga (26F)**, **Brahmaputra (26F)**, **Saraswathi (26F)**, **Vedavathi (15F)**, **Teesta (15F)** (all with terracotta ochre facades & crisp white floor slab eyebrows), plus **Krishna, Godavari, Narmada, Yamuna, Kaveri (9F)** and **Annapurna Mess (2F)**.
-   - **Walk Mode (1st POV & 3rd POV):** Interactive route walkthrough with camera-only 1st/3rd person POV switching, on-screen **D-pad** (`Front`, `Back`, `Left`, `Right`), and **keyboard Arrow / WASD** controls along the path.
+     - **Gate 1 (Main Entrance):** 22m stepped dark charcoal tower spire with gold SRM emblem & lettering, 38m wide canopy with teak wood soffit, fluted cream limestone outer piers, central glazed guardhouse, sliding security gates, and foreground SRM monument planter on SRM College Rd.
+     - **Flag Park & Parking Area:** 32m monumental flagpole with animated double-sided Indian National Flag with 24-spoke Ashoka Chakra, diagonal parterre walkways, SRM-AP Parking Lot with marked stalls and tree islands, and South Campus Central Lawn.
+   - **Interaction & Navigation Controls:**
+     - **Hide / Unhide Labels:** Dedicated toggle button beside the search box to hide all block/building pills, destination markers, and area badges across both 2D and 3D views for an unobstructed view.
+     - **Ctrl + Cursor Movement Panning:** Hold `Ctrl` and move the mouse over the map to pan the viewport smoothly in the cursor direction in both 2D and 3D.
+     - **Walk Mode (1st POV & 3rd POV):** Interactive route walkthrough with camera-only 1st/3rd person POV switching, on-screen **D-pad** (`Front`, `Back`, `Left`, `Right`), and **keyboard Arrow / WASD** controls along the path.
    - **Live Campus Backend (`server/`):** Express + WebSocket (`ws`) API with optional PostgreSQL persistence (`server/db.ts`, `server/storage.ts`).
 
 2. **Native Android App (`app/`):**

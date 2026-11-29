@@ -80,5 +80,10 @@ All tests verified in automated unit tests (`ComprehensiveAuditTest.kt`):
 
 ## 6. Web Campus Expansion Update (`web/public/data/*.geojson`)
 - **Hostel Expansion:** Added **Brahmaputra Boys' Hostel** (`26F`), **Saraswathi Girls' Hostel** (`26F`), and **Teesta Boys' Hostel** (`15F`, aligned parallel to Vedavathi and V Block with a 17.65m North–South separation matching Ganga–Vedavathi).
-- **Academic Expansion:** Added **NAB (New Academic Block)** (`5F`, under construction) south of CV Raman Block.
-- **Pedestrian Network:** Connected **SR Block → CV Raman Block → NAB**, added a straight **West Hostels Promenade** from the road between SR Block and Ganga to Brahmaputra and Saraswathi, and added **Teesta Hostel Walkway** from the North–South campus road.
+- **Academic Expansion:**
+  - **NAB (New Academic Block):** Symmetrical 3-arc stepped masterplan (1st Arc 12F center crown, 2nd Arc 9F middle wings, 3rd Arc 7F outer wings) with twin green lightwells, stepped terraces, and V-Block palette.
+  - **CV Raman Block:** Verified 27-vertex Google Earth KML footprint (`[-196.44, -115.72]`, `[219.27, 274.82]`) with 5F western annex, 12F Central Library tower, and dual sky-atrium voids.
+- **Gate 1 & South Amenities:**
+  - **Gate 1 (Main Entrance):** 22m stepped dark charcoal tower spire with gold SRM emblem & lettering, 38m canopy with teak wood soffit, fluted cream limestone outer piers, central glazed guardhouse, sliding gates, and monument planter on SRM College Rd.
+  - **Flag Park & Parking Area:** 32m flagpole with animated Indian National Flag, circular pedestal plaza, diagonal parterre walkways, SRM-AP Parking Lot with marked stalls and tree islands, and South Campus Central Lawn.
+- **Pedestrian Network:** Connected **SR Block → CV Raman Block (East Colonnade) → NAB → Flag Park & Parking Area**, added a straight **West Hostels Promenade** from the road between SR Block and Ganga to Brahmaputra and Saraswathi, and added **Teesta Hostel Walkway** from the North–South campus road. Total 43 verified path features with 100% route connectivity.

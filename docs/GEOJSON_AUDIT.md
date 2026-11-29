@@ -124,6 +124,10 @@ Key findings:
 
 ## Web 2D/3D Dataset Sync Update (`web/public/data/*.geojson`)
 
-The web navigator (`web/public/data/buildings.geojson` and `web/public/data/paths.geojson`) extends the baseline Android dataset to reflect the latest campus layout:
-- **`buildings.geojson` (21 features):** Added **Brahmaputra Boys' Hostel** (`26F`), **Saraswathi Girls' Hostel** (`26F`), **Teesta Boys' Hostel** (`15F`, aligned parallel to Vedavathi and V Block with 17.65m spacing), and **NAB (New Academic Block)** (`5F`, south of CV Raman Block); removed duplicate `Yamuna Hostel`.
-- **`paths.geojson` (35 features):** Extended Path 7 into CV Raman Block's east entrance, added **SR Block → CV Raman** and **CV Raman → NAB** pedestrian routes, added a straight **West Hostels Promenade** from the SR–Ganga road to Brahmaputra and Saraswathi, and added the **Teesta Hostel Walkway**.
+The web navigator (`web/public/data/buildings.geojson`, `web/public/data/paths.geojson`, and `web/public/data/grounds.geojson`) extends the baseline Android dataset to reflect the latest campus layout:
+- **`buildings.geojson` (21 features):**
+  - **CV Raman Block:** Replaced rectangular box with the verified 27-vertex polygon from Google Earth `CV-block.kml` (`[-196.44, -115.72]`, `[219.27, 274.82]`).
+  - **NAB (New Academic Block):** Updated to the 3-arc stepped masterplan chevron polygon (12F center crown, 9F middle wings, 7F outer wings).
+  - **Hostel Expansion:** Added **Brahmaputra Boys' Hostel** (`26F`), **Saraswathi Girls' Hostel** (`26F`), and **Teesta Boys' Hostel** (`15F`, aligned parallel to Vedavathi and V Block with 17.65m spacing); removed duplicate `Yamuna Hostel`.
+- **`grounds.geojson` (27 features):** Added **SRM-AP Parking Lot** (with marked stalls, perimeter bevel, and tree islands) and **South Campus Central Lawn** with X-diagonal cross paths.
+- **`paths.geojson` (43 features):** Extended walkways to CV Raman's east entrance colonnade, added `custom_path_cv_to_nab`, `custom_path_nab_plaza`, `custom_path_south_parking_north`, `custom_path_flag_divider_ns`, `custom_path_parking_loop`, `custom_path_flag_park_axis`, `custom_path_flag_park_cross`, and Central Lawn diagonal walkways.
