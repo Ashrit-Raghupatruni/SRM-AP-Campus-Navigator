@@ -1,0 +1,28 @@
+{
+  "name": "srmap-campus-navigator",
+  "private": true,
+  "scripts": {
+    "dev:server": "tsx server/index.ts",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix web run build && web\\node_modules\\.bin\\tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --esModuleInterop --skipLibCheck server/index.ts server/db.ts server/storage.ts server/realtime.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1046.0",
+    "@aws-sdk/s3-request-presigner": "^3.1046.0",
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
+    "@neon/realtime": "^0.2.2",
+    "@neondatabase/serverless": "^1.2.2",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/pg": "^8.20.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.6.3"
+  }
+}

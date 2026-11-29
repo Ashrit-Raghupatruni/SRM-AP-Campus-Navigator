@@ -13,28 +13,69 @@ export interface CampusFeatureProperties {
   [key: string]: any;
 }
 
-export interface RoomRecord {
-  room_id: string;
-  room_number: string;
-  block: string;
-  floor: number;
-  type: string;
-  capacity?: number;
-  description?: string;
-  tags?: string[];
-  lat: number;
-  lng: number;
-}
+export type LocationStatus = 'missing' | 'pending' | 'verified';
 
-export interface FacultyRecord {
-  id?: string;
+export interface FacultyLocation {
+  id: string;
+  facultyId: string;
   name: string;
   designation: string;
   department: string;
-  email: string;
-  block: string;
-  cabin: string;
+  email?: string;
+  profileUrl?: string;
+  blockId?: string;
+  blockName?: string;
   floor?: number;
+  cabinNumber?: string;
+  entranceNodeId?: string;
+  position?: { lat: number; lng: number };
+  indoorLocation?: { x: number; y: number };
+  directionsNote?: string;
+  photoKey?: string;
+  status: LocationStatus;
+  updatedAt?: string;
+}
+
+export interface DestinationLocation {
+  id: string;
+  type: 'lab' | 'equipment';
+  name: string;
+  department?: string;
+  parentLabId?: string;
+  equipmentType?: string;
+  blockId?: string;
+  blockName?: string;
+  floor?: number;
+  graphNodeId?: string;
+  position?: { lat: number; lng: number };
+  indoorPosition?: { x: number; y: number };
+  directionsNote?: string;
+  photoKey?: string;
+  status: LocationStatus;
+  updatedAt?: string;
+}
+
+export interface LocationContribution {
+  id: string;
+  destinationId: string;
+  destinationType: 'faculty' | 'lab' | 'equipment';
+  destinationName: string;
+  submittedBy: string;
+  proposedLocation: {
+    blockId?: string;
+    blockName: string;
+    floor: number;
+    cabinNumber?: string;
+    parentLabId?: string;
+    position?: { lat: number; lng: number };
+    directionsNote?: string;
+  };
+  photoKey?: string;
+  source: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy?: string;
+  reviewNote?: string;
+  createdAt: string;
 }
 
 export interface RouteStep {

@@ -1,135 +1,231 @@
 import React, { useState } from 'react';
-import { Search, X, MapPin, User, Beaker, DoorOpen, Navigation } from 'lucide-react';
-import { SearchResultItem } from '../../core/search';
+import {
+  Search,
+  X,
+  User,
+  Beaker,
+  Cpu,
+  Navigation,
+  MapPinPlus,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  History,
+} from 'lucide-react';
+import { CampusSearchIndex, SearchResultItem } from '../../core/search';
+
+export type SearchCategory = 'all' | 'faculty' | 'lab' | 'equipment';
 
 interface SearchModalProps {
   isOpen: boolean;
+  initialCategory?: SearchCategory;
   onClose: () => void;
-  onSearch: (query: string, category: 'all' | 'room' | 'faculty' | 'lab') => SearchResultItem[];
-  onSelectItem: (item: SearchResultItem) => void;
+  onSearch: (query: string, category: SearchCategory) => SearchResultItem[];
   onNavigateTo: (item: SearchResultItem) => void;
+  onAddLocation: (item: SearchResultItem) => void;
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
+  initialCategory = 'all',
   onClose,
   onSearch,
-  onSelectItem,
   onNavigateTo,
+  onAddLocation,
 }) => {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'all' | 'room' | 'faculty' | 'lab'>('all');
+  const [category, setCategory] = useState<SearchCategory>(initialCategory);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setCategory(initialCategory);
+    }
+  }, [isOpen, initialCategory]);
 
   if (!isOpen) return null;
 
   const results = onSearch(query, category);
+  const recent = !query.trim() && category === 'all' ? CampusSearchIndex.getRecentDestinations() : [];
 
   const getIcon = (cat: SearchResultItem['category']) => {
     switch (cat) {
       case 'faculty':
-        return <User className="w-4 h-4 text-emerald-500" />;
+        return <User className="w-4 h-4 text-emerald-400" />;
       case 'lab':
-        return <Beaker className="w-4 h-4 text-purple-500" />;
-      default:
-        return <DoorOpen className="w-4 h-4 text-teal-600" />;
+        return <Beaker className="w-4 h-4 text-purple-400" />;
+      case 'equipment':
+        return <Cpu className="w-4 h-4 text-amber-400" />;
     }
   };
 
+  const renderStatusBadge = (status: SearchResultItem['status']) => {
+    if (status === 'verified') {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <CheckCircle2 className="w-3 h-3" />
+          Verified
+        </span>
+      );
+    }
+    if (status === 'pending') {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+          <Clock className="w-3 h-3" />
+          Pending Review
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+        <AlertCircle className="w-3 h-3" />
+        Location unavailable
+      </span>
+    );
+  };
+
+  const renderItemRow = (item: SearchResultItem) => {
+    const canNavigate =
+      item.status === 'verified' &&
+      (typeof item.lat === 'number' && typeof item.lng === 'number' || Boolean(item.parentLabId));
+
+    return (
+      <div
+        key={item.id}
+        className="p-3.5 rounded-2xl hover:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors border border-transparent hover:border-slate-700/60"
+      >
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700/60 mt-0.5">
+            {getIcon(item.category)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-sm text-slate-100 truncate">{item.title}</span>
+              {renderStatusBadge(item.status)}
+            </div>
+            <div className="text-xs text-slate-400 truncate mt-0.5">{item.subtitle}</div>
+            {item.status === 'missing' && (
+              <div className="text-[11px] text-slate-500 mt-1">
+                Location details not added yet. Help fellow students by pinning this location.
+              </div>
+            )}
+            {item.status === 'pending' && (
+              <div className="text-[11px] text-amber-400/80 mt-1">
+                Submitted location is under review and will be navigable once verified.
+              </div>
+            )}
+            {item.directionsNote && item.status === 'verified' && (
+              <div className="text-[11px] text-teal-400/90 mt-1 truncate">
+                {item.directionsNote}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+          {item.floor !== undefined && item.status === 'verified' && (
+            <span className="text-[11px] font-semibold px-2 py-1 rounded-lg bg-teal-950/70 text-teal-400 border border-teal-800/70">
+              {item.floor === 0 ? 'GF' : `L${item.floor}`}
+            </span>
+          )}
+
+          {canNavigate ? (
+            <button
+              onClick={() => {
+                CampusSearchIndex.recordRecentDestination(item);
+                onNavigateTo(item);
+                onClose();
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg transition-all cursor-pointer"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Navigate</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                onClose();
+                onAddLocation(item);
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/40 font-bold text-xs transition-all cursor-pointer"
+            >
+              <MapPinPlus className="w-3.5 h-3.5" />
+              <span>Add location details</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center p-4 sm:pt-20">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] transition-all">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 sm:pt-16">
+      <div className="bg-[#0b1324] border border-slate-700/80 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-100">
         {/* Search Input Bar */}
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
-          <Search className="w-5 h-5 text-slate-400" />
+        <div className="p-4 border-b border-slate-800 flex items-center gap-3">
+          <Search className="w-5 h-5 text-amber-400" />
           <input
             type="text"
-            placeholder="Search 580+ rooms, labs, faculty cabins, or facilities..."
+            placeholder="Where do you want to go? Faculty, laboratories, equipment..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            className="w-full bg-transparent text-slate-800 dark:text-slate-100 text-base outline-none placeholder:text-slate-400 font-medium"
+            className="w-full bg-transparent text-slate-100 text-base outline-none placeholder:text-slate-500 font-medium"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="p-1 text-slate-400 hover:text-slate-600">
+            <button onClick={() => setQuery('')} className="p-1 text-slate-400 hover:text-slate-200">
               <X className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={onClose}
-            className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
+            className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer"
           >
             ESC
           </button>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="px-4 py-2.5 bg-slate-50/60 dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800 flex gap-2 overflow-x-auto">
-          {(['all', 'room', 'faculty', 'lab'] as const).map((cat) => (
+        {/* Category Filter Pills (Faculty, Labs, Equipment — No Classrooms) */}
+        <div className="px-4 py-2.5 bg-slate-950/50 border-b border-slate-800 flex gap-2 overflow-x-auto">
+          {(
+            [
+              { id: 'all', label: 'All Destinations' },
+              { id: 'faculty', label: 'Faculty' },
+              { id: 'lab', label: 'Laboratories' },
+              { id: 'equipment', label: 'Equipment' },
+            ] as const
+          ).map((cat) => (
             <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`text-xs font-bold px-3 py-1.5 rounded-xl capitalize transition-all cursor-pointer whitespace-nowrap ${
-                category === cat
-                  ? 'bg-srm-navy text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+              key={cat.id}
+              onClick={() => setCategory(cat.id)}
+              className={`text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                category === cat.id
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              {cat === 'all' ? 'All Directory' : cat === 'room' ? 'Rooms & Classes' : cat === 'faculty' ? 'Faculty Cabins' : 'Research Labs'}
+              {cat.label}
             </button>
           ))}
         </div>
 
         {/* Results List */}
-        <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800/60 p-2">
+        <div className="overflow-y-auto flex-1 divide-y divide-slate-800/60 p-2.5">
+          {recent.length > 0 && (
+            <div className="mb-2 pb-2">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <History className="w-3.5 h-3.5 text-amber-400" />
+                <span>Recent Destinations</span>
+              </div>
+              {recent.map(renderItemRow)}
+            </div>
+          )}
+
           {results.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">
-              No matching locations or faculty found for "{query}"
+              No matching faculty, labs, or equipment found for "{query}".
             </div>
           ) : (
-            results.map((item) => (
-              <div
-                key={item.id}
-                className="p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-3 group transition-colors cursor-pointer"
-                onClick={() => {
-                  onSelectItem(item);
-                  onClose();
-                }}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:scale-105 transition-transform">
-                    {getIcon(item.category)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">
-                      {item.title}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {item.subtitle}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {item.floor !== undefined && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
-                      L{item.floor}
-                    </span>
-                  )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigateTo(item);
-                      onClose();
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs transition-colors shadow-sm"
-                    title="Direct Navigation"
-                  >
-                    <Navigation className="w-3.5 h-3.5 fill-current" />
-                    <span>Navigate</span>
-                  </button>
-                </div>
-              </div>
-            ))
+            results.map(renderItemRow)
           )}
         </div>
       </div>

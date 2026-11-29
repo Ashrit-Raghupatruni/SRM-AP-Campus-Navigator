@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Search,
-  Compass,
   Box,
   Map as MapIcon,
   Navigation,
@@ -11,21 +10,31 @@ import {
   Eye,
   User,
   Clock,
+  Shield,
+  Beaker,
+  Cpu,
   MapPin,
+  Plus,
+  Minus,
+  Compass,
+  Crosshair,
 } from 'lucide-react';
-import { CampusMap2D } from './components/map/CampusMap2D';
+import { CampusMap2D, CampusMap2DHandle } from './components/map/CampusMap2D';
 import { CampusLabel } from './types/campus';
 import { getBuildingFloors } from './core/geometry3d/BuildingSpecs';
 import { FloorSelector } from './components/map/FloorSelector';
 import { TimeControlBar } from './components/solar/TimeControlBar';
-import { SearchModal } from './components/directory/SearchModal';
+import { SearchModal, SearchCategory } from './components/directory/SearchModal';
 import { NavigationSheet } from './components/navigation/NavigationSheet';
 import { BlockInspectionSheet } from './components/directory/BlockInspectionSheet';
+import { AddLocationModal } from './components/contribution/AddLocationModal';
+import { AdminReviewModal } from './components/admin/AdminReviewModal';
 import { CampusEngineLoading, LoadingTaskStatus } from './components/loading/CampusEngineLoading';
 import { IDBCacheStorage } from './core/cache/idbStorage';
+import { CampusApiClient } from './core/api';
 import { getSolarTimes, formatTime } from './core/solar';
 import { PedestrianGraph } from './core/routing';
-import { CampusSearchIndex } from './core/search';
+import { CampusSearchIndex, SearchResultItem } from './core/search';
 import { RouteResult } from './types/campus';
 import { GeolocationService, UserLocation } from './core/geolocation';
 
@@ -54,14 +63,24 @@ export default function App() {
   });
 
   // Navigation & View Mode
+  const map2DRef = useRef<CampusMap2DHandle>(null);
+  const [map2DRotation, setMap2DRotation] = useState<number>(-Math.PI / 2);
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedFloor, setSelectedFloor] = useState<number | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchCategory, setSearchCategory] = useState<SearchCategory>('all');
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [isAngleLocked, setIsAngleLocked] = useState(false);
   const [isWalkMode, setIsWalkMode] = useState(false);
   const [walkPov, setWalkPov] = useState<'1st' | '3rd'>('1st');
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+
+  // Community Contribution & Admin Verification State
+  const [contributionTarget, setContributionTarget] = useState<SearchResultItem | null>(null);
+  const [isPickingMapPin, setIsPickingMapPin] = useState(false);
+  const [pinnedCoords, setPinnedCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [isAdminReviewOpen, setIsAdminReviewOpen] = useState(false);
+  const [indexVersion, setIndexVersion] = useState(0);
 
   // Projected 3D building labels
   const [campusLabels, setCampusLabels] = useState<CampusLabel[]>([]);
@@ -159,13 +178,26 @@ export default function App() {
           setLoadingStatus((prev) => ({ ...prev, navigationGraph: true }));
         }
 
-        // Stage 3 & 4: Background Data Enrichment (Rooms & Faculty Directory)
+        // Stage 3 & 4: Background Data Enrichment (Labs, Faculty Directory & Neon Verified Overrides)
+        CampusApiClient.getCachedDestinations().then((cached) => {
+          if (!isMounted || cached.length === 0) return;
+          searchIndex.loadBackendDestinations(cached);
+          setIndexVersion((v) => v + 1);
+        });
+
+        CampusApiClient.fetchDestinations().then((rows) => {
+          if (!isMounted) return;
+          searchIndex.loadBackendDestinations(rows);
+          setIndexVersion((v) => v + 1);
+        });
+
         fetch('/data/srmap_faculty_directory_verified.json')
           .then((r) => r.json())
           .then((facRes) => {
             if (!isMounted) return;
             setFacultyData(facRes || []);
             searchIndex.loadFaculty(facRes || []);
+            setIndexVersion((v) => v + 1);
             setLoadingStatus((prev) => ({ ...prev, facultyDirectory: true }));
           })
           .catch((e) => console.warn('Faculty background load failed:', e));
@@ -176,6 +208,7 @@ export default function App() {
             if (!isMounted) return;
             setRoomsData(rmRes);
             searchIndex.loadRooms(rmRes);
+            setIndexVersion((v) => v + 1);
             setLoadingStatus((prev) => ({ ...prev, roomDetails: true }));
           })
           .catch((e) => console.warn('Rooms background load failed:', e));
@@ -185,21 +218,117 @@ export default function App() {
     }
 
     loadProgressiveCampus();
+
+    let unsubscribeRealtime = () => {};
+    CampusApiClient.subscribeDestinations((rows) => {
+      if (!isMounted) return;
+      searchIndex.loadBackendDestinations(rows);
+      setIndexVersion((v) => v + 1);
+    }).then((unsub) => {
+      unsubscribeRealtime = unsub;
+    });
+
     return () => {
       isMounted = false;
+      unsubscribeRealtime();
     };
   }, [routingGraph, searchIndex]);
 
-  const navigateToLocation = (targetLat: number, targetLng: number, targetName: string) => {
-    // Dynamic GPS Origin or Campus Landmark fallback
+  const navigateToLocation = (
+    targetLat: number,
+    targetLng: number,
+    targetName: string,
+    extraSteps: { instruction: string; distanceMeters: number; lat: number; lng: number }[] = []
+  ) => {
     const originLat = currentUserLocation ? currentUserLocation.lat : 16.4635;
     const originLng = currentUserLocation ? currentUserLocation.lng : 80.5065;
     const route = routingGraph.findRoute(originLat, originLng, targetLat, targetLng);
     if (route) {
-      setActiveRoute(route);
+      setActiveRoute({
+        ...route,
+        steps: [...route.steps, ...extraSteps],
+      });
       setNavigationTargetName(targetName);
     }
   };
+
+  const navigateToDestinationItem = (item: SearchResultItem) => {
+    if (item.status !== 'verified') return;
+
+    let targetLat = item.lat;
+    let targetLng = item.lng;
+    let targetBlock = item.block;
+    let targetFloor = item.floor;
+
+    // Equipment without direct coordinates falls back to its parent Lab location
+    if ((typeof targetLat !== 'number' || typeof targetLng !== 'number') && item.parentLabId) {
+      const parentLab = searchIndex.getById(item.parentLabId);
+      if (parentLab && typeof parentLab.lat === 'number' && typeof parentLab.lng === 'number') {
+        targetLat = parentLab.lat;
+        targetLng = parentLab.lng;
+        targetBlock = parentLab.block;
+        targetFloor = parentLab.floor;
+      }
+    }
+
+    if (typeof targetLat !== 'number' || typeof targetLng !== 'number') return;
+
+    const indoorSteps: { instruction: string; distanceMeters: number; lat: number; lng: number }[] = [];
+    const floorText = typeof targetFloor === 'number' ? (targetFloor === 0 ? 'Ground Floor' : `Floor ${targetFloor}`) : '';
+    const cabinText = item.cabinNumber ? ` (${item.cabinNumber})` : '';
+    indoorSteps.push({
+      instruction: `Enter ${targetBlock}${floorText ? ` → Go to ${floorText}` : ''}${cabinText}`,
+      distanceMeters: 10,
+      lat: targetLat,
+      lng: targetLng,
+    });
+    if (item.directionsNote) {
+      indoorSteps.push({
+        instruction: `Directions: ${item.directionsNote}`,
+        distanceMeters: 5,
+        lat: targetLat,
+        lng: targetLng,
+      });
+    }
+
+    navigateToLocation(targetLat, targetLng, item.title, indoorSteps);
+  };
+
+  const blockOptions = useMemo(() => {
+    if (!buildingsData?.features) return [];
+    const seen = new Set<string>();
+    const list: { id: string; name: string; lat: number; lng: number }[] = [];
+    for (let i = 0; i < buildingsData.features.length; i++) {
+      const f = buildingsData.features[i];
+      const name = f.properties?.name;
+      const ring = f.geometry?.coordinates?.[0];
+      if (!name || !Array.isArray(ring) || ring.length === 0 || seen.has(name)) continue;
+      seen.add(name);
+      let sumLng = 0;
+      let sumLat = 0;
+      for (const [lng, lat] of ring) {
+        sumLng += lng;
+        sumLat += lat;
+      }
+      list.push({
+        id: f.properties?.['@id'] || f.id || `block_${i}`,
+        name,
+        lat: sumLat / ring.length,
+        lng: sumLng / ring.length,
+      });
+    }
+    return list.sort((a, b) => a.name.localeCompare(b.name));
+  }, [buildingsData]);
+
+  const labOptions = useMemo(
+    () => searchIndex.items.filter((i) => i.category === 'lab'),
+    [searchIndex, indexVersion]
+  );
+
+  const missingCount = useMemo(
+    () => searchIndex.items.filter((i) => i.status === 'missing').length,
+    [searchIndex, indexVersion]
+  );
 
   const categories = [
     { name: 'All', color: '#f59e0b' },
@@ -236,6 +365,7 @@ export default function App() {
           </Suspense>
         ) : (
           <CampusMap2D
+            ref={map2DRef}
             buildingsGeoJSON={buildingsData}
             pathsGeoJSON={pathsData}
             roadsGeoJSON={roadsData}
@@ -246,8 +376,17 @@ export default function App() {
             selectedFloor={selectedFloor}
             activeRoute={activeRoute}
             isNight={solarInfo.isNight}
+            selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
+            verifiedDestinations={searchIndex.items.filter((i) => i.status === 'verified')}
             onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
-            onSelectRoom={(room) => navigateToLocation(room.lat, room.lng, room.room_number || room.room_id)}
+            onSelectRoom={(room) => navigateToLocation(room.lat, room.lng, room.roomNo || room.room_number || room.roomId)}
+            onRotationChange={setMap2DRotation}
+            onMapClick={(lat, lng) => {
+              if (isPickingMapPin) {
+                setPinnedCoords({ lat, lng });
+                setIsPickingMapPin(false);
+              }
+            }}
           />
         )}
       </div>
@@ -304,44 +443,95 @@ export default function App() {
                   levels: getBuildingFloors(selectedBuilding.name),
                 }
               }
-              rooms={
-                roomsData?.features?.filter((f: any) => {
-                  const bName = selectedBuilding.name.toLowerCase();
-                  const roomBlock = (f.properties?.block || f.properties?.building || '').toLowerCase();
-                  return roomBlock.includes(bName) || bName.includes(roomBlock);
-                }) || []
-              }
+              destinations={searchIndex.items.filter((item) => {
+                const bName = selectedBuilding.name.toLowerCase();
+                const itemBlock = (item.block || '').toLowerCase();
+                return itemBlock !== 'location unavailable' && (itemBlock.includes(bName) || bName.includes(itemBlock));
+              })}
               onClose={() => setSelectedBuilding(null)}
-              onNavigateToRoom={(r) => navigateToLocation(r.lat, r.lng, r.room_number || r.room_id)}
+              onNavigateTo={(item) => navigateToDestinationItem(item)}
+              onAddLocation={(item) => {
+                setPinnedCoords(null);
+                setContributionTarget(item);
+              }}
             />
           </div>
         )}
       </div>
 
-      {/* Top Right Universal Search Bar (Matching IITK 3D UI) */}
-      <div className="absolute top-4 right-4 z-40 flex items-center gap-2 pointer-events-auto">
-        <button
-          onClick={() => setIsSearchOpen(true)}
-          className="flex items-center gap-3 bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-slate-500 rounded-2xl px-4 py-2.5 shadow-2xl text-slate-400 hover:text-white transition-all w-72 sm:w-80 group cursor-pointer"
-        >
-          <Search className="w-4 h-4 text-slate-400 group-hover:text-amber-400 transition-colors" />
-          <span className="text-xs font-medium text-slate-400">Search halls, faculty, food, roads...</span>
-          <span className="ml-auto text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">
-            ⌘K
-          </span>
-        </button>
+      {/* Top Right Primary "Navigate to" Bar & Quick Categories */}
+      <div className="absolute top-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-auto">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              setSearchCategory('all');
+              setIsSearchOpen(true);
+            }}
+            className="flex items-center gap-3 bg-[#0b1324]/95 backdrop-blur-xl border border-amber-500/40 hover:border-amber-400 rounded-2xl px-4 py-2.5 shadow-2xl text-slate-300 hover:text-white transition-all w-72 sm:w-80 group cursor-pointer"
+          >
+            <Navigation className="w-4 h-4 text-amber-400" />
+            <span className="text-xs font-semibold text-slate-300 truncate">
+              Navigate to: Faculty, labs, equipment...
+            </span>
+          </button>
 
-        <button
-          onClick={() => setIsSearchOpen(true)}
-          className="p-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-lg cursor-pointer"
-          title="Direct search"
-        >
-          <Search className="w-4 h-4" />
-        </button>
+          <button
+            onClick={() => {
+              setSearchCategory('all');
+              setIsSearchOpen(true);
+            }}
+            className="p-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-lg cursor-pointer"
+            title="Navigate to Faculty, Labs, or Equipment"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => setIsAdminReviewOpen(true)}
+            className="p-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-teal-400 text-teal-400 transition-all shadow-lg cursor-pointer"
+            title="Admin Location Verification Queue"
+          >
+            <Shield className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Quick Destination Category Buttons */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => {
+              setSearchCategory('faculty');
+              setIsSearchOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-emerald-400/60 text-xs font-bold text-emerald-300 shadow-lg cursor-pointer"
+          >
+            <User className="w-3.5 h-3.5" />
+            <span>Faculty</span>
+          </button>
+          <button
+            onClick={() => {
+              setSearchCategory('lab');
+              setIsSearchOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-purple-400/60 text-xs font-bold text-purple-300 shadow-lg cursor-pointer"
+          >
+            <Beaker className="w-3.5 h-3.5" />
+            <span>Labs</span>
+          </button>
+          <button
+            onClick={() => {
+              setSearchCategory('equipment');
+              setIsSearchOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-amber-400/60 text-xs font-bold text-amber-300 shadow-lg cursor-pointer"
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span>Equipment</span>
+          </button>
+        </div>
       </div>
 
       {/* Top Category Filter Pills (IITK 3D Horizontal Category Bar) */}
-      <div className="absolute top-20 right-4 z-40 flex items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-1 pointer-events-auto scrollbar-none">
+      <div className="absolute top-28 right-4 z-40 flex items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-1 pointer-events-auto scrollbar-none">
         {categories.map((cat) => (
           <button
             key={cat.name}
@@ -360,10 +550,47 @@ export default function App() {
         ))}
       </div>
 
-      {/* Floor Selector in 2D Mode */}
+      {/* Right-Side Map Controls in 2D Mode (Zoom, Compass, Recenter) & Contextual Floor Selector */}
       {viewMode === '2D' && (
-        <div className="absolute right-4 top-36 z-50 pointer-events-auto">
-          <FloorSelector selectedFloor={selectedFloor} onSelectFloor={setSelectedFloor} />
+        <div className="absolute right-4 top-40 z-40 flex flex-col items-end gap-2.5 pointer-events-auto">
+          <div className="flex flex-col bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 rounded-2xl shadow-2xl p-1 gap-1">
+            <button
+              onClick={() => map2DRef.current?.zoomIn()}
+              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-amber-400 transition-colors cursor-pointer"
+              title="Zoom in"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => map2DRef.current?.zoomOut()}
+              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-amber-400 transition-colors cursor-pointer"
+              title="Zoom out"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <div className="h-px bg-slate-800 mx-1" />
+            <button
+              onClick={() => map2DRef.current?.toggleRotation()}
+              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-sky-400 transition-colors cursor-pointer"
+              title="Toggle Compass Orientation (Landscape / North-up)"
+            >
+              <Compass
+                className="w-4 h-4 transition-transform duration-300"
+                style={{ transform: `rotate(${(map2DRotation * 180) / Math.PI}deg)` }}
+              />
+            </button>
+            <button
+              onClick={() => map2DRef.current?.recenter()}
+              className="p-2 rounded-xl text-amber-400 hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Recenter campus"
+            >
+              <Crosshair className="w-4 h-4" />
+            </button>
+          </div>
+
+          {selectedBuilding && (
+            <FloorSelector selectedFloor={selectedFloor} onSelectFloor={setSelectedFloor} />
+          )}
         </div>
       )}
 
@@ -409,11 +636,15 @@ export default function App() {
         {/* Recenter Campus Origin Button */}
         <button
           onClick={() => {
-            setIsWalkMode(false);
-            window.location.reload();
+            if (viewMode === '2D') {
+              map2DRef.current?.recenter();
+            } else {
+              setIsWalkMode(false);
+              window.location.reload();
+            }
           }}
           className="p-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-2xl cursor-pointer"
-          title="Recenter Camera to Campus Core"
+          title="Recenter Campus"
         >
           <Navigation className="w-4 h-4" />
         </button>
@@ -476,13 +707,68 @@ export default function App() {
         </div>
       )}
 
-      {/* Universal Search Modal */}
+      {/* Universal Search Modal (Faculty, Labs, Equipment — Classrooms Removed) */}
       <SearchModal
         isOpen={isSearchOpen}
+        initialCategory={searchCategory}
         onClose={() => setIsSearchOpen(false)}
         onSearch={(q, cat) => searchIndex.search(q, cat)}
-        onSelectItem={(item) => navigateToLocation(item.lat, item.lng, item.title)}
-        onNavigateTo={(item) => navigateToLocation(item.lat, item.lng, item.title)}
+        onNavigateTo={(item) => navigateToDestinationItem(item)}
+        onAddLocation={(item) => {
+          setPinnedCoords(null);
+          setContributionTarget(item);
+        }}
+      />
+
+      {/* Interactive Map Pin Picker Banner */}
+      {isPickingMapPin && contributionTarget && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 font-extrabold text-xs">
+          <MapPin className="w-4 h-4 animate-bounce" />
+          <span>Click on the 2D map to pin {contributionTarget.title}</span>
+          <button
+            onClick={() => setIsPickingMapPin(false)}
+            className="px-2.5 py-1 rounded-lg bg-slate-950 text-white text-[11px] cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {/* Missing Location Contribution Modal */}
+      <AddLocationModal
+        target={contributionTarget}
+        blocks={blockOptions}
+        labs={labOptions}
+        pinnedCoords={pinnedCoords}
+        isPickingMapPin={isPickingMapPin}
+        onStartMapPin={() => {
+          setViewMode('2D');
+          setIsPickingMapPin(true);
+        }}
+        onClose={() => {
+          setContributionTarget(null);
+          setIsPickingMapPin(false);
+          setPinnedCoords(null);
+        }}
+        onSubmitted={() => {
+          CampusApiClient.fetchDestinations().then((rows) => {
+            searchIndex.loadBackendDestinations(rows);
+            setIndexVersion((v) => v + 1);
+          });
+        }}
+      />
+
+      {/* Admin Verification Queue Modal */}
+      <AdminReviewModal
+        isOpen={isAdminReviewOpen}
+        missingCount={missingCount}
+        onClose={() => setIsAdminReviewOpen(false)}
+        onReviewed={() => {
+          CampusApiClient.fetchDestinations().then((rows) => {
+            searchIndex.loadBackendDestinations(rows);
+            setIndexVersion((v) => v + 1);
+          });
+        }}
       />
     </div>
   );

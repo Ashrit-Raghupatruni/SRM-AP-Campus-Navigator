@@ -52,3 +52,7 @@ sdcard/
 # Allow app logo and launcher icon pngs
 !docs/images/*.png
 !app/src/main/res/**/*.png
+.neon
+node_modules/
+.env
+.env.local
