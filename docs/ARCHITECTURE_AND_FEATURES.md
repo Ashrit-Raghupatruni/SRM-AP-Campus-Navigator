@@ -101,3 +101,16 @@ $$N(\phi_0) = \frac{a}{\sqrt{1 - e^2 \sin^2 \phi_0}} \implies \text{Meters/deg L
 ## 5. Offline Operation & Verification
 - 100% offline operation: All geometry is generated procedurally from bundled local assets (`buildings.geojson`, `campus_all.geojson`, `paths.geojson`, `roads.geojson`).
 - Zero external 3D runtime dependencies or cloud APIs.
+
+
+---
+
+## 5. Web 2D & 3D Campus Platform (`web/` + `server/`)
+
+In addition to the native Android app, the repository includes a synchronized **React + TypeScript + Three.js** web platform:
+
+- **2D Stylized Game Map (`web/src/components/CampusMap2D.tsx`, `web/src/core/campusTheme.ts`):** Vector campus rendering from `web/public/data/buildings.geojson` (21 buildings) and `web/public/data/paths.geojson` (35 walkable segments), with Day/Night palettes and live A* route overlays.
+- **3D Architectural Campus (`web/src/components/CampusMap3D.tsx`, `web/src/core/geometry3d/`):**
+  - `ArchitecturalBuildingBuilder`: Dispatches procedural generators for `CVRamanBlockGenerator` (12F + Central Library), `SRBlockGenerator` (9F), `AcademicPavilionGenerator` (`V Block`, `Homi J. Bhabha Block`, `X-Lab`, `JC Bose Block`, `NAB (New Academic Block)` 5F), `GangaHostelGenerator` (`Ganga`, `Brahmaputra`, `Saraswathi` 26F), `VedavathiHostelGenerator` (`Vedavathi`, `Teesta` 15F with matching terracotta/white floor slab eyebrows), `GirlsHostelGenerator` (`Krishna`, `Godavari`, `Narmada`, `Yamuna`, `Kaveri` 9F), and `AnnapurnaMessGenerator` (2F).
+  - `Walk Mode`: Supports camera-only **1st POV** and **3rd POV** route traversal with on-screen **D-pad** buttons (`Front`, `Back`, `Left`, `Right`) and **Keyboard Arrow / WASD** controls.
+- **Web Worker Chunking (`web/src/workers/campusWorker.ts`):** Groups buildings into semantic chunks (`chunk_academic_core`, `chunk_boys_hostels`, `chunk_girls_hostels`, `chunk_sports_amenities`, `chunk_periphery`) for smooth loading.

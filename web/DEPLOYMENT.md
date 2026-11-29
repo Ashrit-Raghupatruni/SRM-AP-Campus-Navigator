@@ -6,7 +6,7 @@ The web version of **SRM AP Campus Navigator** is configured for instant, zero-c
 
 ## 🚀 1. Deploying to Vercel (Recommended)
 
-1. Push your branch `feature/web-campus-navigator` to GitHub.
+1. Push your branch `feature/srmap-web-3d-navigator` to GitHub.
 2. In [Vercel Dashboard](https://vercel.com/dashboard), click **Add New Project** and select this GitHub repository.
 3. In **Project Settings**:
    - **Root Directory:** `web`
@@ -20,20 +20,26 @@ The web version of **SRM AP Campus Navigator** is configured for instant, zero-c
 ## ⚡ 2. Deploying to GitHub Pages (Automated via Actions)
 
 A GitHub Actions workflow is provided at `.github/workflows/deploy-web.yml`:
-- Every push to `feature/web-campus-navigator` or `main` automatically runs TypeScript compilation, produces the production bundle in `web/dist`, and publishes to GitHub Pages.
+- Every push to `feature/srmap-web-3d-navigator` or `main` automatically runs TypeScript compilation, produces the production bundle in `web/dist`, and publishes to GitHub Pages.
 
 ---
 
-## 💻 3. Local Development & Preview
+## 💻 3. Local Development & Full-Stack Preview
 
+Run both the Vite frontend and Express/WebSocket backend from the repository root:
 ```bash
-cd web
 npm install
+npm --prefix web install
 npm run dev
 ```
 
-To test the production build locally:
+Or run the frontend standalone:
+```bash
+cd web
+npm run dev
+```
+
+To verify the full production build (`web/` + `server/` TypeScript check) from the root:
 ```bash
 npm run build
-npm run preview
 ```

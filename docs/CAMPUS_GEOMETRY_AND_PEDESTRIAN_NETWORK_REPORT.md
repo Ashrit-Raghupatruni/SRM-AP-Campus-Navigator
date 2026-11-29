@@ -74,3 +74,11 @@ All tests verified in automated unit tests (`ComprehensiveAuditTest.kt`):
 - **Zero Building Penetration:** All routes strictly adhere to outdoor walkways and the open central passage.
 - **Algorithm Parity:** A* and Dijkstra paths yielded identical distances across all tested pairs.
 - **Physical Installation:** Installed and launched on physical test device `10BE7A08JP0007U` (Android 16).
+
+
+---
+
+## 6. Web Campus Expansion Update (`web/public/data/*.geojson`)
+- **Hostel Expansion:** Added **Brahmaputra Boys' Hostel** (`26F`), **Saraswathi Girls' Hostel** (`26F`), and **Teesta Boys' Hostel** (`15F`, aligned parallel to Vedavathi and V Block with a 17.65m North–South separation matching Ganga–Vedavathi).
+- **Academic Expansion:** Added **NAB (New Academic Block)** (`5F`, under construction) south of CV Raman Block.
+- **Pedestrian Network:** Connected **SR Block → CV Raman Block → NAB**, added a straight **West Hostels Promenade** from the road between SR Block and Ganga to Brahmaputra and Saraswathi, and added **Teesta Hostel Walkway** from the North–South campus road.

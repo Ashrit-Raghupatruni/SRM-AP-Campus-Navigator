@@ -1,14 +1,27 @@
 <div align="center">
   <img src="./docs/images/app_logo.png" alt="SRM AP Campus Navigator Logo" width="160" />
   <h1>SRM AP Campus Navigator</h1>
-  <p><strong>A production-grade, offline-first native Android navigation, room-level spatial intelligence, verified faculty directory, and First-Person 3D campus navigation platform for SRM University–AP</strong></p>
+  <p><strong>An offline-first native Android navigation app and interactive Web 2D/3D Architectural Campus Navigator (React, Three.js, Express/WebSocket) for SRM University–AP</strong></p>
 </div>
 
 ---
 
 ## 🌟 Overview
 
-**SRM AP Campus Navigator** is a native Android application built with **Kotlin**, **Jetpack Compose**, **OpenGL ES 3.0**, **Room (SQLite FTS5)**, and **Material 3**. Designed specifically for students, faculty, staff, and campus visitors, it delivers offline-first university campus navigation, multi-floor indoor wayfinding, verified university directory search down to individual faculty cabins and door levels, campus micro-amenity discovery, deep-linkable place dossiers, and an immersive **First-Person & 90° Top-Down 3D Street-Level Navigation Mode**.
+**SRM AP Campus Navigator** comprises two synchronized platforms for students, faculty, staff, and campus visitors at **SRM University–AP**:
+
+1. **Interactive Web 2D & 3D Campus Navigator (`web/` + `server/`):**
+   - **Stylized 2D Game Map (`CampusMap2D`):** Crisp isometric-inspired 2D vector canvas with Day/Night themes, interactive building/room selection, and live A* pedestrian routing.
+   - **Three.js 3D Architectural Campus (`CampusMap3D`):** Authentic procedural 3D models of every major block, including:
+     - **V Block & Homi J. Bhabha Block:** Full space-frame canopy roof, skybridges, vertical beige ribbed panels, teal-blue curtain glass, pale mint spandrels, and landscaped central courtyard.
+     - **CV Raman Block (12F + Central Library):** Precast white & dark concrete tower with sky-atrium voids, panoramic L10–12 Central Library glazing, and 5F western annex.
+     - **SR Block (9F), X-Lab (7F), JC Bose Block (5F), NAB — New Academic Block (5F, under construction):** Modern academic pavilions.
+     - **Hostel Towers:** **Ganga (26F)**, **Brahmaputra (26F)**, **Saraswathi (26F)**, **Vedavathi (15F)**, **Teesta (15F)** (all with terracotta ochre facades & crisp white floor slab eyebrows), plus **Krishna, Godavari, Narmada, Yamuna, Kaveri (9F)** and **Annapurna Mess (2F)**.
+   - **Walk Mode (1st POV & 3rd POV):** Interactive route walkthrough with camera-only 1st/3rd person POV switching, on-screen **D-pad** (`Front`, `Back`, `Left`, `Right`), and **keyboard Arrow / WASD** controls along the path.
+   - **Live Campus Backend (`server/`):** Express + WebSocket (`ws`) API with optional PostgreSQL persistence (`server/db.ts`, `server/storage.ts`).
+
+2. **Native Android App (`app/`):**
+   - Built with **Kotlin**, **Jetpack Compose**, **OpenGL ES 3.0**, **Room (SQLite FTS5)**, and **Material 3** with offline-first A* routing, multi-floor indoor wayfinding, verified faculty directory (581 profiles), and First-Person / 90° Overhead 3D navigation.
 
 ---
 
@@ -177,7 +190,24 @@ com.srmap.campusnavigator/
 
 ## 🚀 Building & Running
 
-### Prerequisites
+### Web 2D & 3D Campus Navigator (`web/` + `server/`)
+```powershell
+# 1. Install dependencies (root + web)
+npm install
+npm --prefix web install
+
+# 2. Run Web Frontend + Backend together in development
+npm run dev
+
+# Or run Web Frontend only (Vite dev server)
+npm --prefix web run dev
+
+# 3. Production build & TypeScript verification (web + server)
+npm run build
+```
+
+### Android App (`app/`)
+#### Prerequisites
 - Android Studio Iguana / Jellyfish / Ladybug or newer.
 - Android SDK 34 installed.
 - Connected Android device or emulator with USB debugging enabled.

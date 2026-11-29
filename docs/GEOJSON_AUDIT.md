@@ -118,3 +118,12 @@ Key findings:
    - *Mitigation:* Explicitly scoped to outdoor campus navigation between buildings and facilities.
 3. **Sports Facilities Names:** The 6 sports pitches (basketball/tennis/volleyball courts) do not have individual `name` tags in OSM.
    - *Mitigation:* Cataloged under category "Sports Grounds" with generic identifiers (e.g., "Sports Complex / Court") derived from the `sport` tag.
+
+
+---
+
+## Web 2D/3D Dataset Sync Update (`web/public/data/*.geojson`)
+
+The web navigator (`web/public/data/buildings.geojson` and `web/public/data/paths.geojson`) extends the baseline Android dataset to reflect the latest campus layout:
+- **`buildings.geojson` (21 features):** Added **Brahmaputra Boys' Hostel** (`26F`), **Saraswathi Girls' Hostel** (`26F`), **Teesta Boys' Hostel** (`15F`, aligned parallel to Vedavathi and V Block with 17.65m spacing), and **NAB (New Academic Block)** (`5F`, south of CV Raman Block); removed duplicate `Yamuna Hostel`.
+- **`paths.geojson` (35 features):** Extended Path 7 into CV Raman Block's east entrance, added **SR Block → CV Raman** and **CV Raman → NAB** pedestrian routes, added a straight **West Hostels Promenade** from the SR–Ganga road to Brahmaputra and Saraswathi, and added the **Teesta Hostel Walkway**.
