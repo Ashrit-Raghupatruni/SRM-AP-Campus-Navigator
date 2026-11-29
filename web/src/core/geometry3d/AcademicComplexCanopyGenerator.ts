@@ -17,14 +17,15 @@ export class AcademicComplexCanopyGenerator {
     const group = new THREE.Group();
     const windows: { mesh: THREE.Mesh; nightColor: number; dayColor: number }[] = [];
 
-    const CANOPY_COLOR = 0x9ca3af;       // Real metallic aluminium spaceframe roof deck
-    const STEEL_TRUSS_COLOR = 0x64748b;  // Structural steel spaceframe webbing
-    const TREE_COLUMN_COLOR = 0xf8fafc;  // Crisp white tubular tree columns
+    const CANOPY_COLOR = 0xe5dec9;       // Warm sandstone-tinted translucent perforated roof panels (Image 6)
+    const STEEL_TRUSS_COLOR = 0xf8fafc;  // Crisp white structural spaceframe webbing
+    const TREE_COLUMN_COLOR = 0xffffff;  // Crisp white tubular tree columns
+    const COLOR_PLINTH_DARK = 0x1e293b;  // Dark base plinths under canopy columns
     const COLOR_MONUMENT_WALL = 0x1e293b;// Dark charcoal monument pylon
     const COLOR_GOLD_MEDALLION = 0xf59e0b;// Golden brass SRM emblem
     const COLOR_SIGN_WHITE = 0xffffff;   // Crisp white lettering / signage
     const COLOR_SKYBRIDGE_WALL = 0xf8fafc;
-    const COLOR_SKYBRIDGE_GLASS = 0x38bdf8;
+    const COLOR_SKYBRIDGE_GLASS = 0x1e6b7b;
     const COLOR_NIGHT_WINDOW = 0x38bdf8;
 
     // Default or dynamically computed bounding center between V-Block and Homi Bhabha
@@ -62,12 +63,14 @@ export class AcademicComplexCanopyGenerator {
     const CANOPY_TOP_Y = 28.5; // Elevated above 7-story (25.2m) blocks with airflow gap
     const CANOPY_BOT_Y = 26.5;
 
-    // 1. Aerodynamic Space-Frame Top Roof Deck
-    const roofDeckGeo = new THREE.BoxGeometry(CANOPY_W, 0.4, CANOPY_L);
+    // 1. 6 x 3 Modular Translucent Space-Frame Canopy Deck (Image 6)
+    const roofDeckGeo = new THREE.BoxGeometry(CANOPY_W, 0.25, CANOPY_L);
     const roofDeckMat = new THREE.MeshStandardMaterial({
       color: CANOPY_COLOR,
-      roughness: 0.35,
-      metalness: 0.45,
+      roughness: 0.45,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.82,
       side: THREE.DoubleSide,
     });
     const roofDeck = new THREE.Mesh(roofDeckGeo, roofDeckMat);
@@ -76,17 +79,22 @@ export class AcademicComplexCanopyGenerator {
     roofDeck.receiveShadow = true;
     group.add(roofDeck);
 
-    // Aerodynamic perimeter fascia bevel lip
-    const fasciaMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.3,
-      metalness: 0.5,
-    });
-    const northFascia = createBoxMesh(CANOPY_MIN_X - 0.5, CANOPY_MAX_X + 0.5, CANOPY_BOT_Y, CANOPY_TOP_Y + 0.3, CANOPY_MIN_Z - 0.5, CANOPY_MIN_Z + 0.5, 0xe2e8f0);
-    const southFascia = createBoxMesh(CANOPY_MIN_X - 0.5, CANOPY_MAX_X + 0.5, CANOPY_BOT_Y, CANOPY_TOP_Y + 0.3, CANOPY_MAX_Z - 0.5, CANOPY_MAX_Z + 0.5, 0xe2e8f0);
-    const westFascia = createBoxMesh(CANOPY_MIN_X - 0.5, CANOPY_MIN_X + 0.5, CANOPY_BOT_Y, CANOPY_TOP_Y + 0.3, CANOPY_MIN_Z, CANOPY_MAX_Z, 0xe2e8f0);
-    const eastFascia = createBoxMesh(CANOPY_MAX_X - 0.5, CANOPY_MAX_X + 0.5, CANOPY_BOT_Y, CANOPY_TOP_Y + 0.3, CANOPY_MIN_Z, CANOPY_MAX_Z, 0xe2e8f0);
-    group.add(northFascia, southFascia, westFascia, eastFascia);
+    // Crisp white 6x3 modular structural grid ribs on top of the canopy (Image 6)
+    const gridBeamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.2 });
+    const colsX = 6;
+    const rowsZ = 3;
+    for (let ix = 0; ix <= colsX; ix++) {
+      const x = CANOPY_MIN_X + (ix / colsX) * CANOPY_W;
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, CANOPY_L + 0.6), gridBeamMat);
+      beam.position.set(x, CANOPY_TOP_Y + 0.05, CANOPY_CZ);
+      group.add(beam);
+    }
+    for (let iz = 0; iz <= rowsZ; iz++) {
+      const z = CANOPY_MIN_Z + (iz / rowsZ) * CANOPY_L;
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(CANOPY_W + 0.6, 0.45, 0.65), gridBeamMat);
+      beam.position.set(CANOPY_CX, CANOPY_TOP_Y + 0.05, z);
+      group.add(beam);
+    }
 
     // 2. 3D Triangular Pyramid Space-Frame Webbing (Visible underneath and from aerial view)
     const trussMat = new THREE.MeshStandardMaterial({
@@ -154,7 +162,15 @@ export class AcademicComplexCanopyGenerator {
     const trunkH = 20.5;
     const trunkGeo = new THREE.CylinderGeometry(0.55, 0.65, trunkH, 16);
 
+    const plinthBaseMat = new THREE.MeshStandardMaterial({ color: COLOR_PLINTH_DARK, roughness: 0.7 });
+    const plinthBaseGeo = new THREE.BoxGeometry(1.7, 0.35, 1.7);
+
     for (const pos of treeColPositions) {
+      // Dark square base plinth (Images 1-5)
+      const basePlinth = new THREE.Mesh(plinthBaseGeo, plinthBaseMat);
+      basePlinth.position.set(pos.x, 0.175, pos.z);
+      group.add(basePlinth);
+
       // Main vertical trunk
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
       trunk.position.set(pos.x, trunkH / 2, pos.z);
@@ -292,7 +308,65 @@ export class AcademicComplexCanopyGenerator {
     );
     group.add(signPostW, signPostE, signBoard, signPlanter);
 
-    // 7. Underside Warm Downlights (Night Glow)
+    // 7. Front Gatehouse Kiosk + Landscaping Hedges, Courtyard Trees & Red/Yellow Planters (Images 1-5)
+    // Low white security/gatehouse pavilion near front-right corner of Homi Bhabha
+    const kioskX = hMaxX - 5.0;
+    const kioskZ = maxZ + 6.5;
+    const kioskBody = createBoxMesh(kioskX - 4.5, kioskX + 4.5, 0, 3.2, kioskZ - 2.2, kioskZ + 2.2, 0xf8fafc, 0.4, 0.1);
+    const kioskWin = createBoxMesh(kioskX - 3.8, kioskX + 3.8, 1.1, 2.3, kioskZ + 2.15, kioskZ + 2.3, 0x1e293b, 0.2, 0.6);
+    const kioskEmblem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 0.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 })
+    );
+    kioskEmblem.rotation.x = Math.PI / 2;
+    kioskEmblem.position.set(kioskX, 3.9, kioskZ + 2.1);
+    group.add(kioskBody, kioskWin, kioskEmblem);
+
+    // Helper for spherical campus street/courtyard trees
+    const trunkBrownMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+    const leafGreenMat = new THREE.MeshStandardMaterial({ color: 0x2e6f1e, roughness: 0.8 });
+    const hedgeGreenMat = new THREE.MeshStandardMaterial({ color: 0x3f7d20, roughness: 0.85 });
+    const redShrubMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.8 });
+    const yellowShrubMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.8 });
+
+    const addStreetTree = (tx: number, tz: number, scale = 1.0) => {
+      const tTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.24 * scale, 2.8 * scale, 8), trunkBrownMat);
+      tTrunk.position.set(tx, 1.4 * scale, tz);
+      const tCrown = new THREE.Mesh(new THREE.SphereGeometry(1.9 * scale, 12, 10), leafGreenMat);
+      tCrown.position.set(tx, 3.6 * scale, tz);
+      tCrown.castShadow = true;
+      group.add(tTrunk, tCrown);
+    };
+
+    // Front South Boulevard Rectangular Hedge Planters & Trees (Images 1, 2, 5)
+    for (let x = vMinX + 4; x <= hMaxX - 4; x += 14.0) {
+      if (x > vMaxX - 2 && x < hMinX + 2) continue; // Keep central atrium entrance clear
+      const hedge = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.95, 1.8), hedgeGreenMat);
+      hedge.position.set(x, 0.475, maxZ + 6.5);
+      hedge.castShadow = true;
+      group.add(hedge);
+      addStreetTree(x, maxZ + 4.8, 1.05);
+    }
+
+    // Two neat rows of small spherical courtyard trees between V-Block & Homi Bhabha (Images 1, 4, 5)
+    for (let z = minZ + 6; z <= maxZ - 4; z += 7.5) {
+      addStreetTree(vMaxX + 4.0, z, 0.65);
+      addStreetTree(hMinX - 4.0, z, 0.65);
+    }
+
+    // Back/North Promenade Square Planters with Red & Yellow Ornamental Shrubs (Images 3 & 4)
+    for (let x = vMinX + 10; x <= hMaxX - 8; x += 18.0) {
+      const bedBase = createBoxMesh(x - 3.2, x + 3.2, 0, 0.35, minZ - 9.0, minZ - 3.8, 0x1e293b, 0.7);
+      const bedGrass = createBoxMesh(x - 2.9, x + 2.9, 0.35, 0.45, minZ - 8.7, minZ - 4.1, 0x3f7d20, 0.9);
+      const redDome = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), redShrubMat);
+      redDome.position.set(x - 1.2, 0.95, minZ - 6.4);
+      const yellowDome = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), yellowShrubMat);
+      yellowDome.position.set(x + 1.2, 0.85, minZ - 6.4);
+      group.add(bedBase, bedGrass, redDome, yellowDome);
+      addStreetTree(x + 8.5, minZ - 5.5, 1.0);
+    }
+
+    // 8. Underside Warm Downlights (Night Glow)
     for (let x = CANOPY_MIN_X + 20.0; x <= CANOPY_MAX_X - 20.0; x += 22.0) {
       for (let z = CANOPY_MIN_Z + 15.0; z <= CANOPY_MAX_Z - 15.0; z += 18.0) {
         const lampGeo = new THREE.SphereGeometry(0.5, 8, 8);
