@@ -23,7 +23,7 @@ export class VedavathiHostelGenerator {
     const COLOR_WHITE_SLAB = 0xf8fafc;        // Crisp white cantilevered floor slab eyebrows
     const COLOR_PILOTIS = 0xe2e8f0;           // Crisp white ground pilotis columns
     const COLOR_WINDOW_FRAME = 0x334155;      // Dark window frames
-    const COLOR_WINDOW_GLASS = 0x2b394a;      // Deep solar window glass
+    const COLOR_WINDOW_GLASS = 0x64748b;      // Match Ganga residential window glass
     const COLOR_NIGHT_WINDOW = 0xfbbf24;      // Incandescent golden night glow
     const COLOR_ROOF_GRAVEL = 0xcbd5e1;       // Waterproof terrace deck
     const COLOR_PARAPET = 0xf1f5f9;           // White parapet coping
@@ -175,6 +175,7 @@ export class VedavathiHostelGenerator {
     const windowTransforms: THREE.Matrix4[] = [];
     const finTransforms: THREE.Matrix4[] = [];
     const colTransforms: THREE.Matrix4[] = [];
+    const slabBandTransforms: THREE.Matrix4[] = [];
     const dummy = new THREE.Object3D();
 
     for (let i = 0; i < localPts.length - 1; i++) {
@@ -205,6 +206,16 @@ export class VedavathiHostelGenerator {
       wallMesh.position.set(mx, totalHeight / 2, mz);
       wallMesh.rotation.y = -angle;
       group.add(wallMesh);
+
+      // Crisp white horizontal floor slab bands (eyebrows) between every floor matching Ganga
+      for (let f = 1; f <= floors; f++) {
+        dummy.position.set(mx + nx * 0.18, f * floorH - 0.15, mz + nz * 0.18);
+        dummy.rotation.set(0, -angle, 0);
+        dummy.scale.set(edgeLen + 0.5, 1, 1);
+        dummy.updateMatrix();
+        slabBandTransforms.push(dummy.matrix.clone());
+      }
+      dummy.scale.set(1, 1, 1);
 
       // Ground floor pilotis columns along longer exterior edges
       if (edgeLen > 8.0) {
@@ -244,6 +255,14 @@ export class VedavathiHostelGenerator {
           }
         }
       }
+    }
+
+    if (slabBandTransforms.length > 0) {
+      const bandGeo = new THREE.BoxGeometry(1, 0.3, 0.85);
+      const bandInstanced = new THREE.InstancedMesh(bandGeo, slabMat, slabBandTransforms.length);
+      slabBandTransforms.forEach((m, idx) => bandInstanced.setMatrixAt(idx, m));
+      bandInstanced.instanceMatrix.needsUpdate = true;
+      group.add(bandInstanced);
     }
 
     if (colTransforms.length > 0) {

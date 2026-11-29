@@ -887,6 +887,102 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_new_hostels",
+        "name": "West Hostels Promenade",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5062817,
+            16.4631595
+          ],
+          [
+            80.5057225,
+            16.4631595
+          ],
+          [
+            80.5048326,
+            16.4631595
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_brahmaputra_spur",
+        "name": "Brahmaputra Hostel Entrance Walk",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5057225,
+            16.4631595
+          ],
+          [
+            80.5057225,
+            16.4632305
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_saraswathi_spur",
+        "name": "Saraswathi Hostel Entrance Walk",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5048326,
+            16.4631595
+          ],
+          [
+            80.5048326,
+            16.4632844
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_teesta",
+        "name": "Teesta Hostel Walkway",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5069692,
+            16.4645119
+          ],
+          [
+            80.5069692,
+            16.4647768
+          ],
+          [
+            80.5068759,
+            16.4647768
+          ]
+        ]
+      }
     }
   ]
 }
