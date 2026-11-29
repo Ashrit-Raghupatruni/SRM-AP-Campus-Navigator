@@ -4,17 +4,9 @@ import { latLngToLocal } from '../geo';
 
 /**
  * Procedural 3D Architectural Reconstruction for Academic Pavilions:
- * Vikram Sarabhai Block (V-Block), Homi J Bhabha Block, X-Lab, and JC Bose Block.
- *
- * Real-world Architectural Features (Derived directly from aerial & ground photos):
- * - Short End Walls & Shear Masses: Monolithic solid crisp white architectural finish (#FFFFFF / #F8FAFC)
- *   with dark slate ground plinth (#64748B) - ZERO protruding horizontal cantilever slabs!
- * - Long Primary Facades: Vertical bay rhythm composed of:
- *   1. Floor-to-ceiling vertical solar-reflective glass ribbon bays (#2B5876)
- *   2. Textured vertical sandstone sunbreaker louver bays (#D9D2C5)
- *   3. Full-height solid white precast structural piers running continuously from Floor 1 to Floor 7
- * - Recessed ground-floor entrance arcade with pilotis columns (#475569) and glazed lobby
- * - Rooftop parapet coping enclosing gravel terrace and centered mechanical headhouse.
+ * - V-Block (Vikram Sarabhai Block): 6-story West Wing + Pale Mint Atrium Core + 4-story Stepped East Wing w/ Rooftop Terrace
+ * - Homi J. Bhabha Block: 5-story Main Volume + Central Taupe Tiled End Core + Recessed 6th-Floor Glass Penthouse
+ * - X-Lab, JC Bose Block, Office: Modern Academic Pavilions
  */
 export class AcademicPavilionGenerator {
   static generate(
@@ -25,25 +17,20 @@ export class AcademicPavilionGenerator {
     const group = new THREE.Group();
     const windows: { mesh: THREE.Mesh; nightColor: number; dayColor: number }[] = [];
 
-    // Authentic Material & Color Palettes matching V-Block & Homi Bhabha 3D renders
-    const COLOR_MONOLITHIC_WALL = 0xf8fafc; // Crisp off-white precast wall cladding
-    const COLOR_LOUVERS = 0xe2d7c5;         // Warm beige/sandstone vertical louvers
-    const COLOR_SLAB = 0xffffff;            // Solid white floor slab plates
-    const COLOR_GLAZING = 0x1e6b7b;         // Deep teal-blue solar curtain glazing
-    const COLOR_SPANDREL_MINT = 0xbfe3e3;   // Pale mint-teal glass spandrel band
-    const COLOR_ATRIUM_MINT = 0xd1ecec;     // Pale mint-teal stairwell atrium glass
-    const COLOR_TAUPE_STONE = 0x8b8378;     // Central taupe tiled stone core (Homi Bhabha end wall)
-    const COLOR_NIGHT_WINDOW = 0x38bdf8;    // Sky-blue incandescent night glow
-    const COLOR_PILOTIS = 0x475569;         // Dark charcoal ground stilt columns
-    const COLOR_ROOF_GRAVEL = 0x94a3b8;     // Rooftop weatherproofing surface
-    const COLOR_PARAPET = 0xcbd5e1;         // Perimeter parapet edge
+    // Authentic Color Palette matching the 4 reference 3D architectural renders
+    const COLOR_WALL_WHITE = 0xf8fafc;     // Crisp off-white shear walls & slabs
+    const COLOR_BEIGE_PANEL = 0xe2d7c5;    // Warm beige/sandstone vertical ribbed panels
+    const COLOR_TEAL_GLASS = 0x1e6b7b;     // Rich teal-blue curtain glazing (non-black)
+    const COLOR_MINT_SPANDREL = 0xbfe3e3;  // Pale mint-teal glass spandrel band
+    const COLOR_ATRIUM_MINT = 0xd1ecec;    // Pale mint-teal stairwell atrium glass
+    const COLOR_TAUPE_STONE = 0x8b8378;    // Central taupe tiled stone core (Homi Bhabha end wall)
+    const COLOR_SLATE_PLINTH = 0x64748b;   // Dark grey slate ground plinth
+    const COLOR_NIGHT_WINDOW = 0x38bdf8;   // Sky-blue night glow
+    const COLOR_ROOF_GRAVEL = 0x94a3b8;    // Rooftop gravel deck
+    const COLOR_PARAPET = 0xe2e8f0;        // Perimeter parapet edge
 
-    // Determine building levels and name
-    let levels = 7;
+    let levels = 6;
     let bldgName = 'Academic Pavilion';
-    let labelCategory = 'Academic';
-    let labelColor = '#38bdf8';
-
     if (buildingType === 'x_lab') {
       levels = 7;
       bldgName = 'X-Lab';
@@ -51,18 +38,15 @@ export class AcademicPavilionGenerator {
       levels = 5;
       bldgName = 'JC Bose Block';
     } else if (buildingType === 'v_block') {
-      levels = 7;
+      levels = 6;
       bldgName = 'V Block';
     } else if (buildingType === 'homi_bhabha') {
-      levels = 7;
+      levels = 5;
       bldgName = 'Homi J Bhabha Block';
     } else if (buildingType === 'office') {
       levels = 2;
       bldgName = 'Office';
-      labelCategory = 'Academic';
     }
-
-    // Custom name from feature if available
     if (feature.properties?.name) {
       bldgName = feature.properties.name;
     }
@@ -74,13 +58,12 @@ export class AcademicPavilionGenerator {
         windows,
         floors: levels,
         name: bldgName,
-        category: labelCategory,
-        color: labelColor,
+        category: 'Academic',
+        color: '#38bdf8',
         labelPos: new THREE.Vector3(0, 20, 0),
       };
     }
 
-    // Convert polygon coordinates to local 3D points
     const localPts: { x: number; z: number }[] = [];
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     let sumX = 0, sumZ = 0;
@@ -99,203 +82,322 @@ export class AcademicPavilionGenerator {
 
     const centerX = sumX / localPts.length;
     const centerZ = sumZ / localPts.length;
+    const widthX = maxX - minX;
+    const depthZ = maxZ - minZ;
     const floorH = 3.6;
-    const totalHeight = levels * floorH;
 
-    // Materials - Using DoubleSide to guarantee zero backface culling or see-through walls
+    // Shared Materials (low metalness + subtle daytime emissive so teal glass NEVER renders black)
     const wallMat = new THREE.MeshStandardMaterial({
-      color: COLOR_MONOLITHIC_WALL,
-      roughness: 0.6,
-      metalness: 0.1,
+      color: COLOR_WALL_WHITE,
+      roughness: 0.55,
+      metalness: 0.05,
       side: THREE.DoubleSide,
     });
-
-    const slabMat = new THREE.MeshStandardMaterial({
-      color: COLOR_SLAB,
-      roughness: 0.4,
-      metalness: 0.1,
-      side: THREE.DoubleSide,
-    });
-
-    const louverMat = new THREE.MeshStandardMaterial({
-      color: COLOR_LOUVERS,
+    const beigeMat = new THREE.MeshStandardMaterial({
+      color: COLOR_BEIGE_PANEL,
       roughness: 0.65,
-      metalness: 0.15,
+      metalness: 0.05,
       side: THREE.DoubleSide,
     });
-
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: COLOR_GLAZING,
-      roughness: 0.15,
-      metalness: 0.85,
-      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-      emissiveIntensity: isNight ? 0.75 : 0.0,
-      side: THREE.DoubleSide,
-    });
-
-    const roofMat = new THREE.MeshStandardMaterial({
-      color: COLOR_ROOF_GRAVEL,
-      roughness: 0.8,
-      metalness: 0.1,
-      side: THREE.DoubleSide,
-    });
-
-    const parapetMat = new THREE.MeshStandardMaterial({
-      color: COLOR_PARAPET,
-      roughness: 0.5,
-      metalness: 0.1,
-      side: THREE.DoubleSide,
-    });
-
     const plinthMat = new THREE.MeshStandardMaterial({
-      color: 0x64748b, // Dark slate precast ground plinth
+      color: COLOR_SLATE_PLINTH,
       roughness: 0.7,
-      metalness: 0.1,
-      side: THREE.DoubleSide,
-    });
-
-    const spandrelMintMat = new THREE.MeshStandardMaterial({
-      color: COLOR_SPANDREL_MINT,
-      roughness: 0.2,
-      metalness: 0.45,
-      emissive: isNight ? 0x0ea5e9 : 0x000000,
-      emissiveIntensity: isNight ? 0.35 : 0.0,
-      side: THREE.DoubleSide,
-    });
-
-    const atriumMintMat = new THREE.MeshStandardMaterial({
-      color: COLOR_ATRIUM_MINT,
-      roughness: 0.15,
-      metalness: 0.5,
-      transparent: true,
-      opacity: 0.92,
-      emissive: isNight ? 0x38bdf8 : 0x000000,
-      emissiveIntensity: isNight ? 0.45 : 0.0,
-      side: THREE.DoubleSide,
-    });
-
-    const taupeStoneMat = new THREE.MeshStandardMaterial({
-      color: COLOR_TAUPE_STONE,
-      roughness: 0.75,
       metalness: 0.08,
       side: THREE.DoubleSide,
     });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: COLOR_TEAL_GLASS,
+      roughness: 0.25,
+      metalness: 0.15,
+      emissive: isNight ? COLOR_NIGHT_WINDOW : 0x0d4a5a,
+      emissiveIntensity: isNight ? 0.75 : 0.22,
+      side: THREE.DoubleSide,
+    });
+    const mintSpandrelMat = new THREE.MeshStandardMaterial({
+      color: COLOR_MINT_SPANDREL,
+      roughness: 0.25,
+      metalness: 0.1,
+      emissive: isNight ? 0x0ea5e9 : 0x6ba6a6,
+      emissiveIntensity: isNight ? 0.35 : 0.12,
+      side: THREE.DoubleSide,
+    });
+    const atriumMintMat = new THREE.MeshStandardMaterial({
+      color: COLOR_ATRIUM_MINT,
+      roughness: 0.2,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.9,
+      emissive: isNight ? 0x38bdf8 : 0x8cc7c7,
+      emissiveIntensity: isNight ? 0.45 : 0.15,
+      side: THREE.DoubleSide,
+    });
+    const taupeStoneMat = new THREE.MeshStandardMaterial({
+      color: COLOR_TAUPE_STONE,
+      roughness: 0.75,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const roofMat = new THREE.MeshStandardMaterial({
+      color: COLOR_ROOF_GRAVEL,
+      roughness: 0.8,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
 
-    // 1. Build Solid Base Polygon Floor Slabs (Internal floor structure, zero cantilever slabs)
+    // Helper: Build a crisp curtain-wall facade band with teal glass + pale mint spandrel + white mullions
+    const addCurtainBand = (
+      x1: number,
+      x2: number,
+      z1: number,
+      z2: number,
+      numFloors: number,
+      facingAxis: 'Z' | 'X',
+      outwardSign: 1 | -1
+    ) => {
+      const spanLen = facingAxis === 'Z' ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
+      const numBays = Math.max(2, Math.round(spanLen / 4.2));
+      const bayLen = spanLen / numBays;
+
+      for (let f = 0; f < numFloors; f++) {
+        const yBase = f * floorH;
+        const slabH = 0.42;
+        const mintH = 0.65;
+        const glassH = floorH - slabH - mintH;
+
+        // White horizontal floor band
+        const slab = new THREE.Mesh(
+          facingAxis === 'Z'
+            ? new THREE.BoxGeometry(spanLen, slabH, 0.35)
+            : new THREE.BoxGeometry(0.35, slabH, spanLen),
+          wallMat
+        );
+        slab.position.set(
+          facingAxis === 'Z' ? (x1 + x2) / 2 : x1 + outwardSign * 0.05,
+          yBase + slabH / 2,
+          facingAxis === 'Z' ? z1 + outwardSign * 0.05 : (z1 + z2) / 2
+        );
+        group.add(slab);
+
+        // Pale mint-teal spandrel glass
+        const mint = new THREE.Mesh(
+          facingAxis === 'Z'
+            ? new THREE.BoxGeometry(spanLen * 0.98, mintH, 0.22)
+            : new THREE.BoxGeometry(0.22, mintH, spanLen * 0.98),
+          mintSpandrelMat
+        );
+        mint.position.set(
+          facingAxis === 'Z' ? (x1 + x2) / 2 : x1,
+          yBase + slabH + mintH / 2,
+          facingAxis === 'Z' ? z1 : (z1 + z2) / 2
+        );
+        group.add(mint);
+
+        // Teal-blue upper curtain glass
+        const glass = new THREE.Mesh(
+          facingAxis === 'Z'
+            ? new THREE.BoxGeometry(spanLen * 0.98, glassH, 0.22)
+            : new THREE.BoxGeometry(0.22, glassH, spanLen * 0.98),
+          glassMat
+        );
+        glass.position.set(
+          facingAxis === 'Z' ? (x1 + x2) / 2 : x1,
+          yBase + slabH + mintH + glassH / 2,
+          facingAxis === 'Z' ? z1 : (z1 + z2) / 2
+        );
+        group.add(glass);
+        windows.push({ mesh: glass, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_TEAL_GLASS });
+      }
+
+      // Vertical white mullions
+      const totalH = numFloors * floorH;
+      for (let b = 0; b <= numBays; b++) {
+        const mullion = new THREE.Mesh(
+          facingAxis === 'Z'
+            ? new THREE.BoxGeometry(0.18, totalH, 0.38)
+            : new THREE.BoxGeometry(0.38, totalH, 0.18),
+          wallMat
+        );
+        mullion.position.set(
+          facingAxis === 'Z' ? x1 + b * bayLen : x1 + outwardSign * 0.06,
+          totalH / 2,
+          facingAxis === 'Z' ? z1 + outwardSign * 0.06 : z1 + b * bayLen
+        );
+        group.add(mullion);
+      }
+    };
+
+    // =========================================================================
+    // SPECIALIZED RECONSTRUCTION 1: V-BLOCK (Stepped 6F + Atrium + 4F Terrace)
+    // =========================================================================
+    if (buildingType === 'v_block') {
+      const w6End = minX + widthX * 0.54;
+      const atriumEnd = minX + widthX * 0.62;
+      const h6 = 6 * floorH; // 21.6m
+      const h4 = 4 * floorH; // 14.4m
+
+      // 1. West 6-Story Main Wing
+      const westBody = createBoxMesh(minX, w6End, 0, h6, minZ, maxZ, COLOR_WALL_WHITE, 0.55, 0.05);
+      const westRoof = createBoxMesh(minX + 0.5, w6End - 0.5, h6, h6 + 0.2, minZ + 0.5, maxZ - 0.5, COLOR_ROOF_GRAVEL, 0.8);
+      // Dark grey slate plinth on West & South/North ends
+      const westPlinth = createBoxMesh(minX - 0.15, w6End + 0.1, 0, 2.8, minZ - 0.15, maxZ + 0.15, COLOR_SLATE_PLINTH, 0.7);
+      group.add(westPlinth, westBody, westRoof);
+
+      // Warm beige ribbed panel bays + teal-blue glass bays on South & North facades of 6F wing
+      const wingW = w6End - minX;
+      const segs = 5;
+      const segW = wingW / segs;
+      for (let s = 0; s < segs; s++) {
+        const sx1 = minX + s * segW;
+        const sx2 = sx1 + segW;
+        const isBeige = s === 0 || s === 4;
+        for (const zFace of [maxZ + 0.12, minZ - 0.12]) {
+          const sign: 1 | -1 = zFace > centerZ ? 1 : -1;
+          if (isBeige) {
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(segW, h6 - 2.8, 0.28), beigeMat);
+            panel.position.set((sx1 + sx2) / 2, 2.8 + (h6 - 2.8) / 2, zFace);
+            group.add(panel);
+          } else {
+            addCurtainBand(sx1 + 0.3, sx2 - 0.3, zFace, zFace, 6, 'Z', sign);
+          }
+        }
+      }
+      // West End Wall (Image 2): White shear flanks + central 3-bay teal curtain grid
+      addCurtainBand(minX - 0.12, minX - 0.12, minZ + depthZ * 0.2, maxZ - depthZ * 0.2, 6, 'X', -1);
+
+      // 2. Central Pale Mint-Teal Glazed Atrium / Stairwell Core (Images 1, 2, 4, 5)
+      const atriumCore = new THREE.Mesh(
+        new THREE.BoxGeometry(atriumEnd - w6End, h6 + 0.4, depthZ + 0.4),
+        atriumMintMat
+      );
+      atriumCore.position.set((w6End + atriumEnd) / 2, (h6 + 0.4) / 2, centerZ);
+      group.add(atriumCore);
+      windows.push({ mesh: atriumCore, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_ATRIUM_MINT });
+
+      // 3. East 4-Story Stepped Wing w/ Rooftop Terrace & Glass Railing (Images 1, 2, 4, 5)
+      const eastBody = createBoxMesh(atriumEnd, maxX, 0, h4, minZ, maxZ, COLOR_WALL_WHITE, 0.55, 0.05);
+      const eastRoof = createBoxMesh(atriumEnd + 0.4, maxX - 0.4, h4, h4 + 0.2, minZ + 0.4, maxZ - 0.4, COLOR_ROOF_GRAVEL, 0.8);
+      group.add(eastBody, eastRoof);
+
+      // Curtain glazing on South, North, and East courtyard faces of 4F wing
+      addCurtainBand(atriumEnd + 1.2, maxX - 1.2, maxZ + 0.12, maxZ + 0.12, 4, 'Z', 1);
+      addCurtainBand(atriumEnd + 1.2, maxX - 1.2, minZ - 0.12, minZ - 0.12, 4, 'Z', -1);
+      addCurtainBand(maxX + 0.12, maxX + 0.12, minZ + 1.5, maxZ - 1.5, 4, 'X', 1);
+
+      // Rooftop terrace glass safety railing on top of 4-story wing (Images 1, 4, 5)
+      const railH = 1.2;
+      const railS = new THREE.Mesh(new THREE.BoxGeometry(maxX - atriumEnd - 2, railH, 0.12), atriumMintMat);
+      railS.position.set((atriumEnd + maxX) / 2, h4 + railH / 2, maxZ - 1.0);
+      const railN = new THREE.Mesh(new THREE.BoxGeometry(maxX - atriumEnd - 2, railH, 0.12), atriumMintMat);
+      railN.position.set((atriumEnd + maxX) / 2, h4 + railH / 2, minZ + 1.0);
+      group.add(railS, railN);
+
+      return {
+        group,
+        windows,
+        floors: 6,
+        name: bldgName,
+        category: 'Academic',
+        color: '#38bdf8',
+        labelPos: new THREE.Vector3(centerX, h6 + 4.5, centerZ),
+      };
+    }
+
+    // =========================================================================
+    // SPECIALIZED RECONSTRUCTION 2: HOMI J. BHABHA BLOCK (5F + Recessed 6F Penthouse + Taupe End Core)
+    // =========================================================================
+    if (buildingType === 'homi_bhabha') {
+      const h5 = 5 * floorH; // 18.0m
+      const pentH = 3.6;     // Recessed 6th-floor glass penthouse (total 21.6m, well below 25.5m canopy)
+
+      // 1. 5-Story Main Volume + Dark Grey Slate Plinth
+      const mainPlinth = createBoxMesh(minX - 0.15, maxX + 0.15, 0, 2.8, minZ - 0.15, maxZ + 0.15, COLOR_SLATE_PLINTH, 0.7);
+      const mainBody = createBoxMesh(minX, maxX, 0, h5, minZ, maxZ, COLOR_WALL_WHITE, 0.55, 0.05);
+      const mainRoof = createBoxMesh(minX + 0.4, maxX - 0.4, h5, h5 + 0.2, minZ + 0.4, maxZ - 0.4, COLOR_ROOF_GRAVEL, 0.8);
+      group.add(mainPlinth, mainBody, mainRoof);
+
+      // 2. South & North Facades: White Shear Wing + Beige Panels + 2 Vertical Teal Window Bays (Images 1, 2, 4, 5)
+      for (const zFace of [maxZ + 0.12, minZ - 0.12]) {
+        const sign: 1 | -1 = zFace > centerZ ? 1 : -1;
+        // Beige cladding zone on the outer 65%
+        const beigePanel = new THREE.Mesh(
+          new THREE.BoxGeometry(widthX * 0.65, h5 - 2.8, 0.24),
+          beigeMat
+        );
+        beigePanel.position.set(minX + widthX * 0.63, 2.8 + (h5 - 2.8) / 2, zFace);
+        group.add(beigePanel);
+
+        // Two vertical columns of teal-blue + mint windows
+        addCurtainBand(minX + widthX * 0.36, minX + widthX * 0.52, zFace + sign * 0.08, zFace + sign * 0.08, 5, 'Z', sign);
+        addCurtainBand(minX + widthX * 0.72, minX + widthX * 0.88, zFace + sign * 0.08, zFace + sign * 0.08, 5, 'Z', sign);
+      }
+
+      // 3. West Courtyard Wall (facing V-Block): Full-height teal curtain glass grid
+      addCurtainBand(minX - 0.12, minX - 0.12, minZ + 2.0, maxZ - 2.0, 5, 'X', -1);
+
+      // 4. East End Wall (Image 3): Two crisp white shear wings flanking Central Taupe Tiled Stone Core
+      const coreD = depthZ * 0.34;
+      const taupeCore = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, h5, coreD),
+        taupeStoneMat
+      );
+      taupeCore.position.set(maxX + 0.12, h5 / 2, centerZ);
+      group.add(taupeCore);
+
+      // Subtle mortar grid seams across the taupe stone core (Image 3)
+      for (let f = 1; f < 6; f++) {
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, coreD), wallMat);
+        seam.position.set(maxX + 0.14, f * 3.0, centerZ);
+        group.add(seam);
+      }
+
+      // 5. Recessed 6th-Floor Glass Penthouse (y = 18.0m to 21.6m — cleanly below 25.5m canopy)
+      const insetX = 3.2;
+      const insetZ = 4.0;
+      const pentX1 = minX + insetX;
+      const pentX2 = maxX - insetX;
+      const pentZ1 = minZ + insetZ;
+      const pentZ2 = maxZ - insetZ;
+
+      const pentBody = createBoxMesh(pentX1, pentX2, h5, h5 + pentH, pentZ1, pentZ2, COLOR_TEAL_GLASS, 0.25, 0.15);
+      const pentRoof = createBoxMesh(pentX1 - 0.3, pentX2 + 0.3, h5 + pentH, h5 + pentH + 0.4, pentZ1 - 0.3, pentZ2 + 0.3, COLOR_WALL_WHITE, 0.5);
+      const pentSolar = createBoxMesh(pentX1 + 2, pentX2 - 2, h5 + pentH + 0.4, h5 + pentH + 0.7, pentZ1 + 3, pentZ2 - 3, 0x1e293b, 0.4);
+      group.add(pentBody, pentRoof, pentSolar);
+      windows.push({ mesh: pentBody, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_TEAL_GLASS });
+
+      return {
+        group,
+        windows,
+        floors: 6,
+        name: bldgName,
+        category: 'Academic',
+        color: '#38bdf8',
+        labelPos: new THREE.Vector3(centerX, h5 + pentH + 4.5, centerZ),
+      };
+    }
+
+    // =========================================================================
+    // GENERAL ACADEMIC PAVILIONS (X-Lab, JC Bose Block, Office)
+    // =========================================================================
+    const totalHeight = levels * floorH;
     const shape = new THREE.Shape();
     localPts.forEach((p, i) => {
       if (i === 0) shape.moveTo(p.x, p.z);
       else shape.lineTo(p.x, p.z);
     });
 
-    // Solid base plinth (Ground level slab)
     const baseGeo = new THREE.ShapeGeometry(shape);
     baseGeo.rotateX(Math.PI / 2);
-    const baseMesh = new THREE.Mesh(baseGeo, slabMat);
+    const baseMesh = new THREE.Mesh(baseGeo, wallMat);
     baseMesh.position.y = 0.05;
-    baseMesh.receiveShadow = true;
     group.add(baseMesh);
 
-    // Internal floor slabs at each level (Flush with exterior, NO horizontal cantilever projections!)
-    for (let f = 1; f <= levels; f++) {
-      const slabGeo = new THREE.ShapeGeometry(shape);
-      slabGeo.rotateX(Math.PI / 2);
-      const slabMesh = new THREE.Mesh(slabGeo, slabMat);
-      slabMesh.position.y = f * floorH;
-      slabMesh.receiveShadow = true;
-      group.add(slabMesh);
-    }
-
-    // 2. Rooftop Parapet and Gravel Deck
     const roofGeo = new THREE.ShapeGeometry(shape);
     roofGeo.rotateX(Math.PI / 2);
     const roofMesh = new THREE.Mesh(roofGeo, roofMat);
     roofMesh.position.y = totalHeight + 0.02;
-    roofMesh.receiveShadow = true;
     group.add(roofMesh);
 
-    // Parapet perimeter coping (0.8m flush parapet edge)
-    for (let i = 0; i < localPts.length - 1; i++) {
-      const p1 = localPts[i];
-      const p2 = localPts[i + 1];
-      const dx = p2.x - p1.x;
-      const dz = p2.z - p1.z;
-      const len = Math.hypot(dx, dz);
-      if (len < 0.1) continue;
-
-      const mx = (p1.x + p2.x) / 2;
-      const mz = (p1.z + p2.z) / 2;
-      const angle = Math.atan2(dz, dx);
-
-      const paraGeo = new THREE.BoxGeometry(len, 0.8, 0.35);
-      const paraMesh = new THREE.Mesh(paraGeo, parapetMat);
-      paraMesh.position.set(mx, totalHeight + 0.4, mz);
-      paraMesh.rotation.y = -angle;
-      group.add(paraMesh);
-    }
-
-    // Rooftop elevator / HVAC headhouse (or Recessed Glazed Penthouse on Homi Bhabha)
-    if (buildingType === 'homi_bhabha') {
-      const pentW = Math.max(6, (maxX - minX) * 0.72);
-      const pentD = Math.max(6, (maxZ - minZ) * 0.65);
-      const pentH = 3.4;
-      const pentCore = createBoxMesh(
-        centerX - pentW / 2,
-        centerX + pentW / 2,
-        totalHeight,
-        totalHeight + pentH,
-        centerZ - pentD / 2,
-        centerZ + pentD / 2,
-        COLOR_GLAZING,
-        0.15,
-        0.8,
-        isNight ? COLOR_NIGHT_WINDOW : 0x000000,
-        isNight ? 0.75 : 0.0
-      );
-      const pentRoof = createBoxMesh(
-        centerX - pentW / 2 - 0.3,
-        centerX + pentW / 2 + 0.3,
-        totalHeight + pentH,
-        totalHeight + pentH + 0.45,
-        centerZ - pentD / 2 - 0.3,
-        centerZ + pentD / 2 + 0.3,
-        COLOR_MONOLITHIC_WALL,
-        0.4,
-        0.1
-      );
-      const solarStrip = createBoxMesh(
-        centerX - pentW * 0.35,
-        centerX + pentW * 0.35,
-        totalHeight + pentH + 0.45,
-        totalHeight + pentH + 0.8,
-        centerZ - pentD * 0.25,
-        centerZ + pentD * 0.25,
-        0x1e293b,
-        0.3,
-        0.6
-      );
-      group.add(pentCore, pentRoof, solarStrip);
-      windows.push({ mesh: pentCore, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_GLAZING });
-    } else {
-      const headhouseW = Math.min((maxX - minX) * 0.35, 14.0);
-      const headhouseD = Math.min((maxZ - minZ) * 0.35, 12.0);
-      if (headhouseW > 3 && headhouseD > 3) {
-        const headhouse = createBoxMesh(
-          centerX - headhouseW / 2,
-          centerX + headhouseW / 2,
-          totalHeight,
-          totalHeight + 3.2,
-          centerZ - headhouseD / 2,
-          centerZ + headhouseD / 2,
-          COLOR_MONOLITHIC_WALL,
-          0.5,
-          0.1
-        );
-        group.add(headhouse);
-      }
-    }
-
-    // 3. Facade Articulation: Distinct End Shear Walls vs Long Vertical Bay Facades (Photo 4)
+    const parapetMat = new THREE.MeshStandardMaterial({ color: COLOR_PARAPET, roughness: 0.5, side: THREE.DoubleSide });
     for (let i = 0; i < localPts.length - 1; i++) {
       const p1 = localPts[i];
       const p2 = localPts[i + 1];
@@ -308,194 +410,23 @@ export class AcademicPavilionGenerator {
       const mz = (p1.z + p2.z) / 2;
       const angle = Math.atan2(dz, dx);
 
-      // Unit normal perpendicular to wall outward
-      const nx = -dz / edgeLen;
-      const nz = dx / edgeLen;
+      const paraMesh = new THREE.Mesh(new THREE.BoxGeometry(edgeLen, 0.8, 0.35), parapetMat);
+      paraMesh.position.set(mx, totalHeight + 0.4, mz);
+      paraMesh.rotation.y = -angle;
+      group.add(paraMesh);
 
-      // Classify edge: Short end walls vs Long primary facades
-      const isShortEndWall = edgeLen < 28.0;
+      const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(edgeLen, totalHeight, 0.4), wallMat);
+      wallMesh.position.set(mx, totalHeight / 2, mz);
+      wallMesh.rotation.y = -angle;
+      group.add(wallMesh);
 
-      if (isShortEndWall) {
-        // MONOLITHIC SOLID CRISP WHITE END WALL (Photo 3 & Photo 2)
-        const plinthH = floorH * 0.9;
-        const plinthGeo = new THREE.BoxGeometry(edgeLen, plinthH, 0.42);
-        const plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
-        plinthMesh.position.set(mx, plinthH / 2, mz);
-        plinthMesh.rotation.y = -angle;
-        group.add(plinthMesh);
-
-        if (buildingType === 'homi_bhabha' && edgeLen > 12.0) {
-          // Homi J Bhabha End Wall (Image 3): Two crisp white shear wings flanking a central taupe tiled core
-          const wingW = edgeLen * 0.34;
-          const coreW = edgeLen * 0.32;
-          const upperWallH = totalHeight - plinthH;
-
-          const leftWing = new THREE.Mesh(new THREE.BoxGeometry(wingW, upperWallH, 0.42), wallMat);
-          leftWing.position.set(p1.x + dx * 0.17, plinthH + upperWallH / 2, p1.z + dz * 0.17);
-          leftWing.rotation.y = -angle;
-
-          const rightWing = new THREE.Mesh(new THREE.BoxGeometry(wingW, upperWallH, 0.42), wallMat);
-          rightWing.position.set(p1.x + dx * 0.83, plinthH + upperWallH / 2, p1.z + dz * 0.83);
-          rightWing.rotation.y = -angle;
-
-          const taupeCore = new THREE.Mesh(new THREE.BoxGeometry(coreW, totalHeight, 0.3), taupeStoneMat);
-          taupeCore.position.set(mx, totalHeight / 2, mz);
-          taupeCore.rotation.y = -angle;
-
-          group.add(leftWing, rightWing, taupeCore);
-        } else {
-          // Solid upper white wall mass
-          const upperWallH = totalHeight - plinthH;
-          const upperWallGeo = new THREE.BoxGeometry(edgeLen, upperWallH, 0.4);
-          const upperWallMesh = new THREE.Mesh(upperWallGeo, wallMat);
-          upperWallMesh.position.set(mx, plinthH + upperWallH / 2, mz);
-          upperWallMesh.rotation.y = -angle;
-          group.add(upperWallMesh);
-        }
-
-        // Subtle vertical architectural expansion joints (clean modern detailing)
-        if (edgeLen > 8.0) {
-          const jointSpacing = 4.5;
-          const numJoints = Math.floor(edgeLen / jointSpacing);
-          for (let j = 1; j <= numJoints; j++) {
-            const jt = j / (numJoints + 1);
-            const jx = p1.x + dx * jt + nx * 0.22;
-            const jz = p1.z + dz * jt + nz * 0.22;
-            const joint = new THREE.Mesh(
-              new THREE.BoxGeometry(0.08, totalHeight, 0.08),
-              plinthMat
-            );
-            joint.position.set(jx, totalHeight / 2, jz);
-            joint.rotation.y = -angle;
-            group.add(joint);
-          }
-        }
-      } else {
-        // LONG PRIMARY FACADE: VERTICAL BAY ARCHITECTURE (Photos 1, 2, 4)
-        // Ground Floor: Recessed glass lobby arcade with structural circular columns
-        const groundPilotisSpacing = 6.5;
-        const numCols = Math.max(1, Math.floor(edgeLen / groundPilotisSpacing));
-        for (let c = 0; c <= numCols; c++) {
-          const t = c / numCols;
-          const cx = p1.x + dx * t;
-          const cz = p1.z + dz * t;
-          const colGeo = new THREE.CylinderGeometry(0.35, 0.35, floorH, 12);
-          const colMat = new THREE.MeshStandardMaterial({ color: COLOR_PILOTIS, roughness: 0.4 });
-          const colMesh = new THREE.Mesh(colGeo, colMat);
-          colMesh.position.set(cx, floorH / 2, cz);
-          group.add(colMesh);
-        }
-
-        const groundWallGeo = new THREE.BoxGeometry(edgeLen * 0.98, floorH * 0.88, 0.2);
-        const groundWallMesh = new THREE.Mesh(groundWallGeo, glassMat);
-        groundWallMesh.position.set(mx - nx * 0.5, floorH / 2, mz - nz * 0.5);
-        groundWallMesh.rotation.y = -angle;
-        group.add(groundWallMesh);
-        windows.push({ mesh: groundWallMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_GLAZING });
-
-        // Upper Floors (1 to levels - 1):
-        // Segmented into distinct vertical bays:
-        // - Floor-to-ceiling vertical glass ribbon bays with thin dark frames
-        // - Vertical textured sandstone sunbreaker screen panels (#D9D2C5)
-        // - Full-height vertical white precast structural piers running continuously from Floor 1 to Floor 7
-        const bayW = 5.6;
-        const numBays = Math.max(1, Math.floor(edgeLen / bayW));
-
-        for (let b = 0; b < numBays; b++) {
-          const tCenter = (b + 0.5) / numBays;
-          const bx = p1.x + dx * tCenter;
-          const bz = p1.z + dz * tCenter;
-          const actualBayW = edgeLen / numBays;
-
-          const isAtriumBay = buildingType === 'v_block' && numBays >= 4 && b === Math.floor(numBays / 2);
-          const isScreenBay = !isAtriumBay && b % 2 === 0;
-
-          if (isAtriumBay) {
-            // V-Block Full-Height Pale Mint-Teal Glazed Stairwell / Atrium Core (Images 1, 2, 4, 5)
-            const atriumMesh = new THREE.Mesh(
-              new THREE.BoxGeometry(actualBayW * 0.96, totalHeight - 0.3, 0.32),
-              atriumMintMat
-            );
-            atriumMesh.position.set(bx + nx * 0.08, totalHeight / 2, bz + nz * 0.08);
-            atriumMesh.rotation.y = -angle;
-            group.add(atriumMesh);
-            windows.push({ mesh: atriumMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_ATRIUM_MINT });
-          } else {
-            for (let f = 1; f < levels; f++) {
-              const floorBaseY = f * floorH;
-
-              if (isScreenBay) {
-                // Warm Beige Vertical Sandstone Louver Bay + Teal-Blue Glazed Backdrop
-                const winGeo = new THREE.BoxGeometry(actualBayW * 0.96, floorH * 0.9, 0.2);
-                const winMesh = new THREE.Mesh(winGeo, glassMat);
-                winMesh.position.set(bx - nx * 0.05, floorBaseY + floorH / 2, bz - nz * 0.05);
-                winMesh.rotation.y = -angle;
-                group.add(winMesh);
-                windows.push({ mesh: winMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_GLAZING });
-
-                // Dense array of vertical beige louvers
-                const blades = 4;
-                for (let bl = 1; bl <= blades; bl++) {
-                  const bOffset = (bl - (blades + 1) / 2) * (actualBayW / (blades + 1));
-                  const blX = bx + (dx / edgeLen) * bOffset + nx * 0.22;
-                  const blZ = bz + (dz / edgeLen) * bOffset + nz * 0.22;
-
-                  const louverBlade = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.22, floorH * 0.94, 0.45),
-                    louverMat
-                  );
-                  louverBlade.position.set(blX, floorBaseY + floorH / 2, blZ);
-                  louverBlade.rotation.y = -angle;
-                  group.add(louverBlade);
-                }
-              } else {
-                // Two-Tone Curtain Glazing Bay: White floor band + Pale Mint spandrel + Deep Teal-Blue upper glass
-                const spandrelH = 0.55;
-                const spandrel = new THREE.Mesh(
-                  new THREE.BoxGeometry(actualBayW, spandrelH, 0.35),
-                  wallMat
-                );
-                spandrel.position.set(bx, floorBaseY + spandrelH / 2, bz);
-                spandrel.rotation.y = -angle;
-                group.add(spandrel);
-
-                const mintH = 0.72;
-                const mintBand = new THREE.Mesh(
-                  new THREE.BoxGeometry(actualBayW * 0.96, mintH, 0.24),
-                  spandrelMintMat
-                );
-                mintBand.position.set(bx - nx * 0.02, floorBaseY + spandrelH + mintH / 2, bz - nz * 0.02);
-                mintBand.rotation.y = -angle;
-                group.add(mintBand);
-
-                const winH = floorH - spandrelH - mintH;
-                const winMesh = new THREE.Mesh(
-                  new THREE.BoxGeometry(actualBayW * 0.96, winH * 0.94, 0.2),
-                  glassMat
-                );
-                winMesh.position.set(
-                  bx - nx * 0.05,
-                  floorBaseY + spandrelH + mintH + winH / 2,
-                  bz - nz * 0.05
-                );
-                winMesh.rotation.y = -angle;
-                group.add(winMesh);
-                windows.push({ mesh: winMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_GLAZING });
-              }
-            }
-          }
-
-          // Full-Height Solid White Structural Pier between bays (Photo 1, Photo 4)
-          const pierT = (b + 1) / numBays;
-          const pierX = p1.x + dx * pierT + nx * 0.15;
-          const pierZ = p1.z + dz * pierT + nz * 0.15;
-          const pier = new THREE.Mesh(
-            new THREE.BoxGeometry(0.4, totalHeight - floorH, 0.5),
-            wallMat
-          );
-          pier.position.set(pierX, floorH + (totalHeight - floorH) / 2, pierZ);
-          pier.rotation.y = -angle;
-          group.add(pier);
+      if (edgeLen > 12.0) {
+        for (let f = 0; f < levels; f++) {
+          const winMesh = new THREE.Mesh(new THREE.BoxGeometry(edgeLen * 0.85, floorH * 0.6, 0.46), glassMat);
+          winMesh.position.set(mx, f * floorH + floorH * 0.55, mz);
+          winMesh.rotation.y = -angle;
+          group.add(winMesh);
+          windows.push({ mesh: winMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_TEAL_GLASS });
         }
       }
     }
@@ -505,8 +436,8 @@ export class AcademicPavilionGenerator {
       windows,
       floors: levels,
       name: bldgName,
-      category: labelCategory,
-      color: labelColor,
+      category: 'Academic',
+      color: '#38bdf8',
       labelPos: new THREE.Vector3(centerX, totalHeight + 4.5, centerZ),
     };
   }
