@@ -368,12 +368,84 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           }
         }
 
-        // 2. Grounds & Greenery
+        // 2. Grounds, Greenery & Parking Lot
         for (const g of groundsLocalRef.current) {
+          const isParking =
+            String(g.feature?.properties?.amenity || '').toLowerCase() === 'parking' ||
+            String(g.feature?.properties?.landuse || '').toLowerCase() === 'parking';
+          const isFlagPark = String(g.feature?.properties?.name || '').toLowerCase().includes('flag');
+
           ctx.beginPath();
           for (const r of g.rings) drawPolygonPath(r, w, h, cam);
-          ctx.fillStyle = night ? '#0e2824' : '#dcfce7';
-          ctx.fill();
+
+          if (isParking) {
+            ctx.fillStyle = night ? '#1e293b' : '#e5dec9';
+            ctx.fill();
+            ctx.strokeStyle = night ? '#475569' : '#b8ad96';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Draw parking bay lines & tree islands when zoomed in
+            if (cam.scale > 0.45) {
+              ctx.save();
+              ctx.strokeStyle = night ? 'rgba(248,250,252,0.22)' : 'rgba(255,255,255,0.8)';
+              ctx.lineWidth = Math.max(0.8, 0.35 * cam.scale);
+              for (const rz of [384, 405, 426, 447]) {
+                for (let sx = -266; sx <= -198; sx += 4.5) {
+                  if (sx > -237 && sx < -229) continue;
+                  const p1 = worldToScreen(sx, rz - 2.2, w, h, cam);
+                  const p2 = worldToScreen(sx, rz + 2.2, w, h, cam);
+                  ctx.beginPath();
+                  ctx.moveTo(p1.x, p1.y);
+                  ctx.lineTo(p2.x, p2.y);
+                  ctx.stroke();
+                }
+              }
+              ctx.fillStyle = night ? '#14532d' : '#4ade80';
+              for (const iz of [394.5, 415.5, 436.5]) {
+                for (const ix of [-256, -240, -224, -206]) {
+                  const pt = worldToScreen(ix, iz, w, h, cam);
+                  ctx.beginPath();
+                  ctx.arc(pt.x, pt.y, Math.max(2, 2.2 * cam.scale), 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+              ctx.restore();
+            }
+
+            // Parking badge label
+            const pCenter = worldToScreen(-233, 417, w, h, cam);
+            ctx.save();
+            ctx.font = `700 ${Math.max(9, Math.min(13, 10 * cam.scale))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = night ? '#93c5fd' : '#1e3a8a';
+            ctx.fillText('🅿 SRM-AP Parking', pCenter.x, pCenter.y);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = isFlagPark
+              ? (night ? '#0f3825' : '#bbf7d0')
+              : (night ? '#0e2824' : '#dcfce7');
+            ctx.fill();
+
+            if (isFlagPark) {
+              // Flag Park Plaza marker at (-66, 376)
+              const fp = worldToScreen(-66, 376, w, h, cam);
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(fp.x, fp.y, Math.max(4, 6.5 * cam.scale), 0, Math.PI * 2);
+              ctx.fillStyle = night ? '#334155' : '#e7dfd3';
+              ctx.fill();
+              ctx.strokeStyle = '#ff9933';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.font = `700 ${Math.max(10, Math.min(14, 11 * cam.scale))}px Inter, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.fillStyle = night ? '#fde68a' : '#166534';
+              ctx.fillText('🇮🇳 Flag Park', fp.x, fp.y - Math.max(8, 9 * cam.scale));
+              ctx.restore();
+            }
+          }
         }
 
         // 3. Sports Facilities (pale green / terracotta track / blue courts)

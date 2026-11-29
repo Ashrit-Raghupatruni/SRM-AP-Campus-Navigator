@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { latLngToLocal } from '../../core/geo';
 import { ArchitecturalBuildingBuilder } from '../../core/geometry3d/ArchitecturalBuildingBuilder';
 import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuilder';
+import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
 export type { CampusLabel };
 
@@ -141,6 +142,8 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     collectSegments(pathsGeoJSON);
     roadSegmentsRef.current = segs;
   }, [roadsGeoJSON, pathsGeoJSON]);
+
+  const flagUpdaterRef = useRef<((timeSeconds: number) => void) | null>(null);
 
   // Helper: find closest point on line segment AB to point P in XZ plane
   const closestPointOnSegmentXZ = (px: number, pz: number, a: THREE.Vector3, b: THREE.Vector3) => {
@@ -504,6 +507,9 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       if (!isTabVisible) return;
       animId = requestAnimationFrame(animate);
 
+      // Animate realistic Indian National Flag cloth & wind sway
+      flagUpdaterRef.current?.(performance.now() * 0.001);
+
       // Path-constrained walking movement (keyboard Arrows/WASD + on-screen Front/Back/Left/Right)
       if (isWalkModeRef.current) {
         const moveSpeed = 0.75;
@@ -791,6 +797,16 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     buildingMeshesRef.current = buildingMeshes;
     windowPanelsRef.current = windows;
     labelAnchorsRef.current = labels;
+
+    // Flag Park (animated India Flag + Plaza), Central Lawn & SRM-AP Parking Lot
+    const { group: flagParkingGroup, updateFlag } = FlagAndParkingGenerator.generate(solarInfo.isNight);
+    scene.add(flagParkingGroup);
+    flagUpdaterRef.current = updateFlag;
+
+    return () => {
+      flagUpdaterRef.current = null;
+      if (flagParkingGroup && scene) scene.remove(flagParkingGroup);
+    };
   }, [buildingsGeoJSON, solarInfo.isNight]);
 
   // Roads, Pedestrian Walkways & Street Lamp Orbs

@@ -935,6 +935,83 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_srmap_parking_lot",
+        "name": "SRM-AP Parking Lot",
+        "amenity": "parking",
+        "landuse": "parking",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.5043134,
+              16.4607383
+            ],
+            [
+              80.5050815,
+              16.4607383
+            ],
+            [
+              80.5050815,
+              16.4599298
+            ],
+            [
+              80.5045569,
+              16.4599298
+            ],
+            [
+              80.5043134,
+              16.4601813
+            ],
+            [
+              80.5043134,
+              16.4607383
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_south_central_lawn",
+        "name": "South Campus Central Lawn",
+        "leisure": "park",
+        "landuse": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80.505119,
+              16.4607383
+            ],
+            [
+              80.5058871,
+              16.4607383
+            ],
+            [
+              80.5058871,
+              16.4599298
+            ],
+            [
+              80.505119,
+              16.4599298
+            ],
+            [
+              80.505119,
+              16.4607383
+            ]
+          ]
+        ]
+      }
     }
   ]
 }

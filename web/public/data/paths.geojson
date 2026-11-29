@@ -983,6 +983,188 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_south_parking_north",
+        "name": "Parking & Flag Park North Connector",
+        "highway": "path",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5042603,
+            16.4605132
+          ],
+          [
+            80.5042603,
+            16.4607922
+          ],
+          [
+            80.5046974,
+            16.4607922
+          ],
+          [
+            80.5059049,
+            16.4607922
+          ],
+          [
+            80.5060878,
+            16.4609398
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_flag_divider_ns",
+        "name": "Flag Park West Avenue",
+        "highway": "path",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5059049,
+            16.4607922
+          ],
+          [
+            80.5059049,
+            16.4598597
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_parking_loop",
+        "name": "SRM-AP Parking Lot Aisle",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5046974,
+            16.4607922
+          ],
+          [
+            80.5046974,
+            16.460334
+          ],
+          [
+            80.5046974,
+            16.4598561
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_flag_park_axis",
+        "name": "Flag Park Grand Promenade",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5069271,
+            16.4601704
+          ],
+          [
+            80.5065802,
+            16.4604418
+          ],
+          [
+            80.5062618,
+            16.4607023
+          ],
+          [
+            80.5060878,
+            16.4609398
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_flag_park_cross",
+        "name": "Flag Park Cross Walk",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5061119,
+            16.4600196
+          ],
+          [
+            80.5065802,
+            16.4604418
+          ],
+          [
+            80.5069328,
+            16.4608101
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_central_lawn_x1",
+        "name": "Central Lawn Diagonal Walk 1",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5051564,
+            16.4607023
+          ],
+          [
+            80.5058683,
+            16.4599657
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_central_lawn_x2",
+        "name": "Central Lawn Diagonal Walk 2",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5051564,
+            16.4599657
+          ],
+          [
+            80.5058683,
+            16.4607023
+          ]
+        ]
+      }
     }
   ]
 }
