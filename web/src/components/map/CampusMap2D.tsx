@@ -448,6 +448,29 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           }
         }
 
+        // 2b. Gate 1 (Main Entrance) Portal Canopy on SRM College Rd
+        {
+          const gCenter = worldToScreen(14.0, 452.0, w, h, cam);
+          const gW = Math.max(12, 38.0 * cam.scale);
+          const gD = Math.max(4, 11.5 * cam.scale);
+          ctx.save();
+          ctx.translate(gCenter.x, gCenter.y);
+          ctx.rotate(-cam.rotation);
+          ctx.fillStyle = night ? '#334155' : '#475569';
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(-gW / 2, -gD / 2, gW, gD);
+          ctx.strokeRect(-gW / 2, -gD / 2, gW, gD);
+          ctx.restore();
+
+          ctx.save();
+          ctx.font = `700 ${Math.max(9, Math.min(13, 10.5 * cam.scale))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = night ? '#fca5a5' : '#991b1b';
+          ctx.fillText('⛩ Gate 1 (Main Entrance)', gCenter.x, gCenter.y + gD / 2 + 12);
+          ctx.restore();
+        }
+
         // 3. Sports Facilities (pale green / terracotta track / blue courts)
         for (const sp of sportsLocalRef.current) {
           const sportType = String(sp.feature?.properties?.sport || '').toLowerCase();
