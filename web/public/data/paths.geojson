@@ -1165,6 +1165,70 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_cv_to_nab",
+        "name": "CV Raman to NAB Walkway",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5060626,
+            16.4618381
+          ],
+          [
+            80.5060626,
+            16.4616186
+          ],
+          [
+            80.5056679,
+            16.4616186
+          ],
+          [
+            80.5056679,
+            16.4615468
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "custom_path_nab_plaza",
+        "name": "NAB Stepped Plaza & Flag Connector",
+        "highway": "footway",
+        "surface": "paved"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5056679,
+            16.4613132
+          ],
+          [
+            80.5056679,
+            16.460882
+          ],
+          [
+            80.5056679,
+            16.4607922
+          ],
+          [
+            80.5062618,
+            16.460882
+          ],
+          [
+            80.5069328,
+            16.4609398
+          ]
+        ]
+      }
     }
   ]
 }

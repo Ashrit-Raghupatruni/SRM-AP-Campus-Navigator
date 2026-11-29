@@ -18,8 +18,8 @@ export const BUILDING_FLOOR_COUNTS: Record<string, number> = {
   'homi j. bhabha block': 7,
   'v block': 7,                   // Vikram Sarabhai Academic Block I across 7 levels
   'jc bose block': 5,             // 5-storey research and laboratory facility
-  'nab': 5,                       // New Academic Block (5 floors, under construction)
-  'new academic block': 5,
+  'nab': 12,                      // New Academic Block (1st Arc: 12F, 2nd Arc: 9F, 3rd Arc: 7F)
+  'new academic block': 12,
   'annapurna mess': 2,            // 2-storey central dining facility
   'office': 2,
 };

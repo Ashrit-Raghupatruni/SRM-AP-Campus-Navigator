@@ -9,6 +9,7 @@ import { AcademicComplexCanopyGenerator } from './AcademicComplexCanopyGenerator
 import { Gate1EntranceGenerator } from './Gate1EntranceGenerator';
 import { ModularHostelGenerator } from './ModularHostelGenerator';
 import { AcademicPavilionGenerator } from './AcademicPavilionGenerator';
+import { NABBlockGenerator } from './NABBlockGenerator';
 import { latLngToLocal } from '../geo';
 import { getBuildingFloors, getBuildingPalette } from './BuildingSpecs';
 
@@ -85,7 +86,7 @@ export class ArchitecturalBuildingBuilder {
       ) {
         result = ModularHostelGenerator.generate(feature, isNight);
       } else if (lower.includes('nab') || lower.includes('new academic')) {
-        result = AcademicPavilionGenerator.generate(feature, isNight, 'nab');
+        result = NABBlockGenerator.generate(feature, isNight);
       } else if (lower.includes('x-lab') || lower.includes('xlab')) {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'x_lab');
       } else if (lower.includes('jc bose') || lower.includes('j.c. bose') || lower.includes('jcbose')) {
