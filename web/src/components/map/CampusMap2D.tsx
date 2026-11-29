@@ -29,6 +29,7 @@ interface CampusMap2DProps {
   activeRoute: RouteResult | null;
   isNight: boolean;
   selectedBuildingName?: string | null;
+  showLabels?: boolean;
   verifiedDestinations?: SearchResultItem[];
   onSelectBuilding: (name: string, feature: any) => void;
   onSelectRoom: (room: any) => void;
@@ -72,6 +73,7 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
       activeRoute,
       isNight,
       selectedBuildingName,
+      showLabels = true,
       verifiedDestinations = [],
       onSelectBuilding,
       onMapClick,
@@ -81,6 +83,10 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const showLabelsRef = useRef(showLabels);
+    useEffect(() => {
+      showLabelsRef.current = showLabels;
+    }, [showLabels]);
 
     // Camera state (smoothly interpolated towards targetCamRef)
     const camRef = useRef({ x: 0, z: 0, scale: 1.4, rotation: -Math.PI / 2 });
@@ -463,12 +469,14 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           ctx.strokeRect(-gW / 2, -gD / 2, gW, gD);
           ctx.restore();
 
-          ctx.save();
-          ctx.font = `700 ${Math.max(9, Math.min(13, 10.5 * cam.scale))}px Inter, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = night ? '#fca5a5' : '#991b1b';
-          ctx.fillText('⛩ Gate 1 (Main Entrance)', gCenter.x, gCenter.y + gD / 2 + 12);
-          ctx.restore();
+          if (showLabelsRef.current) {
+            ctx.save();
+            ctx.font = `700 ${Math.max(9, Math.min(13, 10.5 * cam.scale))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = night ? '#fca5a5' : '#991b1b';
+            ctx.fillText('⛩ Gate 1 (Main Entrance)', gCenter.x, gCenter.y + gD / 2 + 12);
+            ctx.restore();
+          }
         }
 
         // 3. Sports Facilities (pale green / terracotta track / blue courts)
@@ -665,89 +673,91 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
         }
 
         // 8. Smart Zoom-Based Building & Verified Destination Labels (with collision avoidance)
-        const placedBoxes: { x1: number; y1: number; x2: number; y2: number }[] = [];
-        const isFar = cam.scale < 1.15;
-        const isClose = cam.scale >= 2.2;
+        if (showLabelsRef.current) {
+          const placedBoxes: { x1: number; y1: number; x2: number; y2: number }[] = [];
+          const isFar = cam.scale < 1.15;
+          const isClose = cam.scale >= 2.2;
 
-        const tryPlacePill = (
-          text: string,
-          sx: number,
-          sy: number,
-          dotColor: string,
-          forceVisible = false
-        ) => {
-          if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) return;
-          ctx.font = '700 11px Inter, system-ui, sans-serif';
-          const textW = ctx.measureText(text).width;
-          const pillW = textW + 24;
-          const pillH = 22;
-          const x1 = sx - pillW / 2;
-          const y1 = sy - pillH / 2;
-          const x2 = x1 + pillW;
-          const y2 = y1 + pillH;
+          const tryPlacePill = (
+            text: string,
+            sx: number,
+            sy: number,
+            dotColor: string,
+            forceVisible = false
+          ) => {
+            if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) return;
+            ctx.font = '700 11px Inter, system-ui, sans-serif';
+            const textW = ctx.measureText(text).width;
+            const pillW = textW + 24;
+            const pillH = 22;
+            const x1 = sx - pillW / 2;
+            const y1 = sy - pillH / 2;
+            const x2 = x1 + pillW;
+            const y2 = y1 + pillH;
 
-          if (!forceVisible) {
-            for (const box of placedBoxes) {
-              if (x1 < box.x2 + 6 && x2 > box.x1 - 6 && y1 < box.y2 + 4 && y2 > box.y1 - 4) {
-                return; // Skip overlapping label
+            if (!forceVisible) {
+              for (const box of placedBoxes) {
+                if (x1 < box.x2 + 6 && x2 > box.x1 - 6 && y1 < box.y2 + 4 && y2 > box.y1 - 4) {
+                  return; // Skip overlapping label
+                }
               }
+            }
+
+            placedBoxes.push({ x1, y1, x2, y2 });
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = forceVisible ? '#f59e0b' : 'rgba(11, 19, 36, 0.88)';
+            ctx.beginPath();
+            ctx.roundRect(x1, y1, pillW, pillH, 11);
+            ctx.fill();
+            ctx.restore();
+
+            // Category Dot
+            ctx.beginPath();
+            ctx.arc(x1 + 10, sy, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = forceVisible ? '#0f172a' : dotColor;
+            ctx.fill();
+
+            // Label Text
+            ctx.fillStyle = forceVisible ? '#0f172a' : '#f8fafc';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            ctx.fillText(text, x1 + 17, sy + 0.5);
+          };
+
+          // Always prioritize selected building label
+          for (const b of buildingsLocalRef.current) {
+            const isSelected =
+              selectedLower.length > 0 &&
+              (b.name.toLowerCase().includes(selectedLower) || selectedLower.includes(b.name.toLowerCase()));
+            if (isSelected) {
+              const sp = worldToScreen(b.center.x, b.center.z, w, h, cam);
+              tryPlacePill(b.name, sp.x, sp.y, SELECTED_DESTINATION_COLOR.fill, true);
             }
           }
 
-          placedBoxes.push({ x1, y1, x2, y2 });
+          // Verified faculty, lab, and equipment pins at close zoom
+          if (isClose && verifiedDestsRef.current.length > 0) {
+            for (const d of verifiedDestsRef.current) {
+              if (d.status !== 'verified' || typeof d.lat !== 'number' || typeof d.lng !== 'number') continue;
+              const loc = latLngToLocal(d.lat, d.lng);
+              const sp = worldToScreen(loc.x, loc.z, w, h, cam);
+              const dotColor =
+                d.category === 'faculty' ? '#10b981' : d.category === 'lab' ? '#a855f7' : '#f59e0b';
+              tryPlacePill(d.title, sp.x, sp.y, dotColor, false);
+            }
+          }
 
-          ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-          ctx.shadowBlur = 6;
-          ctx.shadowOffsetY = 2;
-          ctx.fillStyle = forceVisible ? '#f59e0b' : 'rgba(11, 19, 36, 0.88)';
-          ctx.beginPath();
-          ctx.roundRect(x1, y1, pillW, pillH, 11);
-          ctx.fill();
-          ctx.restore();
-
-          // Category Dot
-          ctx.beginPath();
-          ctx.arc(x1 + 10, sy, 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = forceVisible ? '#0f172a' : dotColor;
-          ctx.fill();
-
-          // Label Text
-          ctx.fillStyle = forceVisible ? '#0f172a' : '#f8fafc';
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'left';
-          ctx.fillText(text, x1 + 17, sy + 0.5);
-        };
-
-        // Always prioritize selected building label
-        for (const b of buildingsLocalRef.current) {
-          const isSelected =
-            selectedLower.length > 0 &&
-            (b.name.toLowerCase().includes(selectedLower) || selectedLower.includes(b.name.toLowerCase()));
-          if (isSelected) {
+          // Building labels filtered by zoom tier
+          for (const b of buildingsLocalRef.current) {
+            if (isFar && !b.isMajor) continue;
             const sp = worldToScreen(b.center.x, b.center.z, w, h, cam);
-            tryPlacePill(b.name, sp.x, sp.y, SELECTED_DESTINATION_COLOR.fill, true);
+            const accent = CAMPUS_CATEGORY_COLORS[b.category].accent;
+            tryPlacePill(b.name, sp.x, sp.y, accent, false);
           }
-        }
-
-        // Verified faculty, lab, and equipment pins at close zoom
-        if (isClose && verifiedDestsRef.current.length > 0) {
-          for (const d of verifiedDestsRef.current) {
-            if (d.status !== 'verified' || typeof d.lat !== 'number' || typeof d.lng !== 'number') continue;
-            const loc = latLngToLocal(d.lat, d.lng);
-            const sp = worldToScreen(loc.x, loc.z, w, h, cam);
-            const dotColor =
-              d.category === 'faculty' ? '#10b981' : d.category === 'lab' ? '#a855f7' : '#f59e0b';
-            tryPlacePill(d.title, sp.x, sp.y, dotColor, false);
-          }
-        }
-
-        // Building labels filtered by zoom tier
-        for (const b of buildingsLocalRef.current) {
-          if (isFar && !b.isMajor) continue;
-          const sp = worldToScreen(b.center.x, b.center.z, w, h, cam);
-          const accent = CAMPUS_CATEGORY_COLORS[b.category].accent;
-          tryPlacePill(b.name, sp.x, sp.y, accent, false);
         }
 
         ctx.restore();

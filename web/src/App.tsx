@@ -8,6 +8,7 @@ import {
   Unlock,
   Footprints,
   Eye,
+  EyeOff,
   User,
   Clock,
   Shield,
@@ -90,6 +91,7 @@ export default function App() {
 
   // Projected 3D building labels
   const [campusLabels, setCampusLabels] = useState<CampusLabel[]>([]);
+  const [showLabels, setShowLabels] = useState<boolean>(true);
 
   // Active navigation & user location
   const [currentUserLocation, setCurrentUserLocation] = useState<UserLocation | null>(null);
@@ -384,6 +386,7 @@ export default function App() {
             activeRoute={activeRoute}
             isNight={solarInfo.isNight}
             selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
+            showLabels={showLabels}
             verifiedDestinations={searchIndex.items.filter((i) => i.status === 'verified')}
             onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
             onSelectRoom={(room) => navigateToLocation(room.lat, room.lng, room.roomNo || room.room_number || room.roomId)}
@@ -399,7 +402,7 @@ export default function App() {
       </div>
 
       {/* Floating 3D Building Pills across 3D screen space */}
-      {viewMode === '3D' && !isWalkMode && (
+      {viewMode === '3D' && !isWalkMode && showLabels && (
         <div className="absolute inset-0 pointer-events-none z-20">
           {campusLabels.map((lbl) => {
             if (!lbl.visible) return null;
@@ -491,6 +494,19 @@ export default function App() {
             title="Navigate to Faculty, Labs, or Equipment"
           >
             <Search className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => setShowLabels((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-2xl backdrop-blur-xl border font-bold text-xs transition-all shadow-lg cursor-pointer ${
+              showLabels
+                ? 'bg-[#0b1324]/90 border-slate-700/60 hover:border-amber-400 text-slate-200'
+                : 'bg-amber-500/20 border-amber-400 text-amber-300'
+            }`}
+            title={showLabels ? 'Hide all block and building labels' : 'Unhide all block and building labels'}
+          >
+            {showLabels ? <EyeOff className="w-4 h-4 text-slate-300" /> : <Eye className="w-4 h-4 text-amber-400" />}
+            <span className="hidden sm:inline">{showLabels ? 'Hide Labels' : 'Show Labels'}</span>
           </button>
 
           <button

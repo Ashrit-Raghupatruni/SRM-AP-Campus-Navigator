@@ -47,13 +47,13 @@ export class CVRamanBlockGenerator {
     const BLDG_DEPTH = SOUTH_Z - NORTH_Z;
 
     // Relative architectural sections
-    const WING_DIVIDER_X = BLDG_MIN_X + BLDG_WIDTH * 0.25;
+    const WING_DIVIDER_X = BLDG_MIN_X + BLDG_WIDTH * 0.48;
     const WING_HEIGHT = 18.0; // 5 floors
     const TOWER_HEIGHT = 42.0; // 12 floors
 
-    const VOID_MIN_X = BLDG_MIN_X + BLDG_WIDTH * 0.44;
-    const VOID_MAX_X = BLDG_MIN_X + BLDG_WIDTH * 0.82;
-    const VOID_DEPTH_Z = 10.0;
+    const VOID_MIN_X = WING_DIVIDER_X + (BLDG_MAX_X - WING_DIVIDER_X) * 0.22;
+    const VOID_MAX_X = WING_DIVIDER_X + (BLDG_MAX_X - WING_DIVIDER_X) * 0.78;
+    const VOID_DEPTH_Z = Math.min(10.0, BLDG_DEPTH * 0.25);
     const LOWER_VOID_MIN_Y = 13.5;
     const LOWER_VOID_MAX_Y = 21.0;
     const UPPER_VOID_MIN_Y = 23.5;
