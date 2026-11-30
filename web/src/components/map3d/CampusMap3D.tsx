@@ -70,7 +70,10 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
   // Label anchors in 3D world space
   const labelAnchorsRef = useRef<{ id: string; name: string; category: string; color: string; pos: THREE.Vector3; feature: any }[]>([]);
-  const lastRenderedBuildingSigRef = useRef<string>('');
+  const buildingRootGroupRef = useRef<THREE.Group | null>(null);
+  const flagParkingGroupRef = useRef<THREE.Group | null>(null);
+  const gate1GroupRef = useRef<THREE.Group | null>(null);
+  const roadsGroupRef = useRef<THREE.Group | null>(null);
 
   // Orbit camera control state (Aerial Overview)
   const isDraggingRef = useRef(false);
@@ -337,6 +340,12 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
     starsRef.current = stars;
+
+    // Attach existing geometry groups if already built
+    if (buildingRootGroupRef.current) scene.add(buildingRootGroupRef.current);
+    if (flagParkingGroupRef.current) scene.add(flagParkingGroupRef.current);
+    if (gate1GroupRef.current) scene.add(gate1GroupRef.current);
+    if (roadsGroupRef.current) scene.add(roadsGroupRef.current);
 
     // Mouse handlers for Orbit, Pan & 3D Click
     const dom = renderer.domElement;
@@ -713,7 +722,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     if (isNight) {
       sceneRef.current.background = new THREE.Color(0x0a101d);
-      sceneRef.current.fog = new THREE.FogExp2(0x0a101d, 0.0008);
+      sceneRef.current.fog = new THREE.FogExp2(0x0a101d, 0.0003);
 
       // Disable directional hard casting shadows and clear shadow map at night
       sunLightRef.current.castShadow = false;
@@ -727,16 +736,17 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
       // Soft cool moonlight placed high overhead in celestial space
       sunLightRef.current.position.set(150, 480, -150);
-      sunLightRef.current.color.setHex(0x93c5fd);
-      sunLightRef.current.intensity = 0.85;
+      sunLightRef.current.color.setHex(0xa5b4fc);
+      sunLightRef.current.intensity = 1.6;
 
       // Generous ambient sky radiance so facades and ground stay clearly visible
-      ambientLightRef.current.color.setHex(0x1e293b);
-      ambientLightRef.current.intensity = 0.95;
+      ambientLightRef.current.color.setHex(0x475569);
+      ambientLightRef.current.intensity = 1.35;
 
       // Hemisphere light for clear vertical contrast between upper sky and ground
-      hemiLightRef.current.color.setHex(0x38bdf8);
-      hemiLightRef.current.groundColor.setHex(0x0f172a);
+      hemiLightRef.current.color.setHex(0x60a5fa);
+      hemiLightRef.current.groundColor.setHex(0x1e293b);
+      hemiLightRef.current.intensity = 1.0;
 
       if (starsRef.current) starsRef.current.visible = true;
 
@@ -803,17 +813,16 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     const scene = sceneRef.current;
     if (!scene || !buildingsGeoJSON || !buildingsGeoJSON.features) return;
 
-    // Fast signature check to avoid rebuilding if GeoJSON content has not changed
-    const bLen = buildingsGeoJSON.features.length;
-    const bSig = `${bLen}_${buildingsGeoJSON.features[0]?.id || ''}_${buildingsGeoJSON.features[bLen - 1]?.id || ''}`;
-    if (lastRenderedBuildingSigRef.current === bSig) return;
-    lastRenderedBuildingSigRef.current = bSig;
-
-    // Clear old building groups and meshes
-    buildingMeshesRef.current.forEach((m) => {
-      if (m.parent) m.parent.remove(m);
-      scene.remove(m);
-    });
+    // Remove previously rendered groups from scene
+    if (buildingRootGroupRef.current && scene) {
+      scene.remove(buildingRootGroupRef.current);
+    }
+    if (flagParkingGroupRef.current && scene) {
+      scene.remove(flagParkingGroupRef.current);
+    }
+    if (gate1GroupRef.current && scene) {
+      scene.remove(gate1GroupRef.current);
+    }
     buildingMeshesRef.current = [];
     windowPanelsRef.current = [];
     labelAnchorsRef.current = [];
@@ -824,6 +833,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       solarInfo.isNight
     );
 
+    buildingRootGroupRef.current = rootGroup;
     scene.add(rootGroup);
     buildingMeshesRef.current = buildingMeshes;
     windowPanelsRef.current = windows;
@@ -831,18 +841,21 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     // Flag Park (animated India Flag + Plaza), Central Lawn & SRM-AP Parking Lot
     const { group: flagParkingGroup, updateFlag } = FlagAndParkingGenerator.generate(solarInfo.isNight);
+    flagParkingGroupRef.current = flagParkingGroup;
     scene.add(flagParkingGroup);
     flagUpdaterRef.current = updateFlag;
 
     // Gate 1 (New SRM University-AP Main Entrance)
     const gate1Result = Gate1EntranceGenerator.generate(solarInfo.isNight);
+    gate1GroupRef.current = gate1Result.group;
     scene.add(gate1Result.group);
     windowPanelsRef.current.push(...gate1Result.windows);
 
     return () => {
       flagUpdaterRef.current = null;
-      if (flagParkingGroup && scene) scene.remove(flagParkingGroup);
-      if (gate1Result.group && scene) scene.remove(gate1Result.group);
+      if (buildingRootGroupRef.current && scene) scene.remove(buildingRootGroupRef.current);
+      if (flagParkingGroupRef.current && scene) scene.remove(flagParkingGroupRef.current);
+      if (gate1GroupRef.current && scene) scene.remove(gate1GroupRef.current);
     };
   }, [buildingsGeoJSON]);
 
@@ -883,14 +896,15 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     }
 
     // Realistic Procedural Paved Walkways and Asphalt Roads
-    let roadsGroup: THREE.Group | null = null;
     if ((pathsGeoJSON && pathsGeoJSON.features) || (roadsGeoJSON && roadsGeoJSON.features)) {
-      roadsGroup = ProceduralRoadBuilder.buildRoadsAndPaths(pathsGeoJSON, roadsGeoJSON);
+      if (roadsGroupRef.current && scene) scene.remove(roadsGroupRef.current);
+      const roadsGroup = ProceduralRoadBuilder.buildRoadsAndPaths(pathsGeoJSON, roadsGeoJSON);
+      roadsGroupRef.current = roadsGroup;
       scene.add(roadsGroup);
     }
 
     return () => {
-      if (roadsGroup && scene) scene.remove(roadsGroup);
+      if (roadsGroupRef.current && scene) scene.remove(roadsGroupRef.current);
     };
   }, [pathsGeoJSON, roadsGeoJSON]);
 

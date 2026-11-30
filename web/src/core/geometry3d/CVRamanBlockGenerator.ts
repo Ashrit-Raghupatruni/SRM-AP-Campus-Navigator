@@ -2,6 +2,23 @@ import * as THREE from 'three';
 import { ArchitecturalMeshResult, createBoxMesh } from './MeshUtils';
 import { latLngToLocal } from '../geo';
 
+let cachedShearWallTexture: THREE.CanvasTexture | null = null;
+let cachedCheckeredCurbTexture: THREE.CanvasTexture | null = null;
+
+function getShearWallTexture(): THREE.CanvasTexture {
+  if (!cachedShearWallTexture) {
+    cachedShearWallTexture = createShearWallTexture();
+  }
+  return cachedShearWallTexture;
+}
+
+function getCheckeredCurbTexture(): THREE.CanvasTexture {
+  if (!cachedCheckeredCurbTexture) {
+    cachedCheckeredCurbTexture = createCheckeredCurbTexture();
+  }
+  return cachedCheckeredCurbTexture;
+}
+
 /**
  * Creates dynamic high-resolution texture for the authentic CV Raman Block West Shear Wall:
  * - Architectural raw concrete grey (#828C94) with subtle formwork panel joints
@@ -194,7 +211,7 @@ export class CVRamanBlockGenerator {
     // =========================================================================
     // 2. WEST SHEAR WALL: Textured with "CV RAMAN BLOCK" & Dual Louvers
     // =========================================================================
-    const shearWallTex = createShearWallTexture();
+    const shearWallTex = getShearWallTexture();
     const shearWallMat = new THREE.MeshStandardMaterial({
       map: shearWallTex,
       roughness: 0.88,
@@ -556,7 +573,7 @@ export class CVRamanBlockGenerator {
     group.add(promMesh);
 
     // Checkered Curb Stone strip along the walkway edge
-    const curbTex = createCheckeredCurbTexture();
+    const curbTex = getCheckeredCurbTexture();
     const curbMat = new THREE.MeshStandardMaterial({
       map: curbTex,
       roughness: 0.65,

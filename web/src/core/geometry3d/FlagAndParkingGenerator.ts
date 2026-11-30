@@ -5,6 +5,23 @@ export interface FlagAndParkingResult {
   updateFlag: (timeSeconds: number) => void;
 }
 
+let cachedFlagTexture: THREE.CanvasTexture | null = null;
+let cachedFlagCheckeredCurbTexture: THREE.CanvasTexture | null = null;
+
+function getIndianFlagTexture(): THREE.CanvasTexture {
+  if (!cachedFlagTexture) {
+    cachedFlagTexture = createIndianFlagTexture();
+  }
+  return cachedFlagTexture;
+}
+
+function getCheckeredCurbTexture(): THREE.CanvasTexture {
+  if (!cachedFlagCheckeredCurbTexture) {
+    cachedFlagCheckeredCurbTexture = createCheckeredCurbTexture();
+  }
+  return cachedFlagCheckeredCurbTexture;
+}
+
 /**
  * Generates high-resolution Indian National Flag (Tricolour + 24-spoke Ashoka Chakra) texture.
  */
@@ -172,7 +189,7 @@ export class FlagAndParkingGenerator {
       metalness: 0.1,
     });
 
-    const checkeredCurbTex = createCheckeredCurbTexture();
+    const checkeredCurbTex = getCheckeredCurbTexture();
     const checkeredCurbMat = new THREE.MeshStandardMaterial({
       map: checkeredCurbTex,
       roughness: 0.65,
@@ -690,7 +707,7 @@ export class FlagAndParkingGenerator {
     const basePositions = new Float32Array(posAttr.array.length);
     basePositions.set(posAttr.array);
 
-    const flagTex = createIndianFlagTexture();
+    const flagTex = getIndianFlagTexture();
     const flagMat = new THREE.MeshStandardMaterial({
       map: flagTex,
       side: THREE.DoubleSide,
