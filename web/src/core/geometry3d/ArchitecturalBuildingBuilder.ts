@@ -200,6 +200,7 @@ export class ArchitecturalBuildingBuilder {
 
       const extrudeGeo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
       extrudeGeo.rotateX(Math.PI / 2);
+      extrudeGeo.translate(0, totalHeight, 0);
 
       const buildingMat = new THREE.MeshStandardMaterial({
         color: palette.wallColor,

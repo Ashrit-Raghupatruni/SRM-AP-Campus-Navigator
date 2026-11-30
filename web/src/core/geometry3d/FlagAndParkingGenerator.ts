@@ -31,7 +31,8 @@ function createIndianFlagTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
 
   const bandH = h / 3;
   // Saffron
@@ -103,7 +104,8 @@ function createCheckeredCurbTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
 
   const numTiles = 16;
   const tileW = w / numTiles;
@@ -122,25 +124,25 @@ function createCheckeredCurbTexture(): THREE.CanvasTexture {
 /**
  * Realistic 3D Campus Landscape Generator.
  * Authentically matches real-world panoramic photograph (media_1796062611608_85463546.jpg):
- * - Spacious landscaped campus with neatly maintained vibrant green lawns & subtle grass tone variations
- * - Geometrically arranged gardens with angular criss-crossing pathways
- * - Paths feature crisp white concrete borders (#F8FAFC) on both sides and dark asphalt/slate (#334155) centers
+ * - Clean Elevation Layering: Turf y=0.00, Lawns y=0.02, Paths y=0.06, Curbs y=0.08..0.14
+ * - Zero Z-fighting or triangulation artifacts
+ * - Geometric lawn boundaries with vibrant green grass and subtle mowing tone variations
+ * - Angular pedestrian pathways with crisp white concrete borders (#F8FAFC) and dark slate (#334155) centers
  * - Distinctive triangular sunken lawn planter retaining walls in dark slate/charcoal stone (#1E293B)
- * - Rows of manicured ornamental trees, dense green hedges, and perimeter mature trees
+ * - Organic tree models (columnar garden trees & spreading shade trees with multi-sphere crowns)
  * - Slender black outdoor lamp posts evenly spaced along pathways with warm luminaires
- * - Prominent 28m tall metallic lighting mast near the right side with circular multi-directional floodlight cluster
+ * - Prominent 28m tall metallic lighting mast with circular multi-directional floodlight cluster
  * - Curved campus roads with black-and-white checkered curbs (#0F172A / #FFFFFF)
- * - Partially developed construction area on the right with exposed soil/gravel mound & green safety mesh fencing
- * - Wide background landscape of green vegetation, low-rise buildings, and distant structures fading into haze
+ * - Partially developed construction area on the right with realistic earth mound & green safety mesh fencing
  */
 export class FlagAndParkingGenerator {
   static generate(isNight: boolean): FlagAndParkingResult {
     const group = new THREE.Group();
 
     // Palette Constants
-    const COLOR_GRASS_LIGHT = isNight ? 0x14452f : 0x4ade80;
-    const COLOR_GRASS_MEDIUM = isNight ? 0x0f3825 : 0x22c55e;
-    const COLOR_GRASS_DARK = isNight ? 0x0b2e1e : 0x16a34a;
+    const COLOR_GRASS_LIGHT = isNight ? 0x1a4329 : 0x4ade80;
+    const COLOR_GRASS_MEDIUM = isNight ? 0x143822 : 0x22c55e;
+    const COLOR_GRASS_DARK = isNight ? 0x0f2e1a : 0x16a34a;
     const COLOR_PATH_DARK = isNight ? 0x1e293b : 0x334155;
     const COLOR_PATH_WHITE_CURB = 0xf8fafc;
     const COLOR_SUNKEN_WALL = 0x1e293b;
@@ -155,11 +157,17 @@ export class FlagAndParkingGenerator {
       color: COLOR_GRASS_LIGHT,
       roughness: 0.9,
       metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const grassMediumMat = new THREE.MeshStandardMaterial({
       color: COLOR_GRASS_MEDIUM,
       roughness: 0.88,
       metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const grassDarkMat = new THREE.MeshStandardMaterial({
       color: COLOR_GRASS_DARK,
@@ -171,6 +179,9 @@ export class FlagAndParkingGenerator {
       color: COLOR_PATH_DARK,
       roughness: 0.82,
       metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     const pathWhiteCurbMat = new THREE.MeshStandardMaterial({
       color: COLOR_PATH_WHITE_CURB,
@@ -187,6 +198,9 @@ export class FlagAndParkingGenerator {
       color: COLOR_ASPHALT_ROAD,
       roughness: 0.85,
       metalness: 0.1,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
 
     const checkeredCurbTex = getCheckeredCurbTexture();
@@ -213,54 +227,84 @@ export class FlagAndParkingGenerator {
     });
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3825, roughness: 0.9 });
-    const foliageMat = new THREE.MeshStandardMaterial({
+    const foliageMat1 = new THREE.MeshStandardMaterial({
       color: isNight ? 0x14532d : 0x15803d,
       roughness: 0.85,
     });
+    const foliageMat2 = new THREE.MeshStandardMaterial({
+      color: isNight ? 0x166534 : 0x16a34a,
+      roughness: 0.85,
+    });
     const foliageLimeMat = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x166534 : 0x4ade80,
+      color: isNight ? 0x1e3a1f : 0x4ade80,
       roughness: 0.85,
     });
 
-    // Helper: Add ornamental tree (conical / manicured)
+    // Helper: Add ornamental tree (conical / tiered manicured foliage)
     const addOrnamentalTree = (x: number, z: number, scale = 1.0) => {
+      const treeGroup = new THREE.Group();
       const trunkH = 1.8 * scale;
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.12 * scale, 0.18 * scale, trunkH, 7),
+        new THREE.CylinderGeometry(0.12 * scale, 0.18 * scale, trunkH, 8),
         trunkMat
       );
-      trunk.position.set(x, trunkH / 2, z);
+      trunk.position.set(0, trunkH / 2, 0);
 
-      // Conical / tiered ornamental foliage matching photo
-      const crown = new THREE.Mesh(
-        new THREE.ConeGeometry(1.3 * scale, 3.2 * scale, 8),
-        foliageMat
+      // Two-tier conical foliage for realistic architectural look
+      const tier1 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.4 * scale, 2.2 * scale, 8),
+        foliageMat1
       );
-      crown.position.set(x, trunkH + (1.6 * scale), z);
-      crown.castShadow = true;
-      group.add(trunk, crown);
+      tier1.position.set(0, trunkH + 0.8 * scale, 0);
+
+      const tier2 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.0 * scale, 1.8 * scale, 8),
+        foliageMat2
+      );
+      tier2.position.set(0, trunkH + 1.8 * scale, 0);
+
+      treeGroup.add(trunk, tier1, tier2);
+      treeGroup.position.set(x, 0, z);
+      treeGroup.rotation.y = Math.sin(x * 3.7 + z) * Math.PI;
+      group.add(treeGroup);
     };
 
-    // Helper: Add mature perimeter tree
-    const addPerimeterTree = (x: number, z: number, scale = 1.3) => {
-      const trunkH = 2.4 * scale;
+    // Helper: Add spreading shade tree (organic multi-sphere canopy)
+    const addShadeTree = (x: number, z: number, scale = 1.3) => {
+      const treeGroup = new THREE.Group();
+      const trunkH = 2.6 * scale;
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25 * scale, 0.35 * scale, trunkH, 8),
+        new THREE.CylinderGeometry(0.24 * scale, 0.36 * scale, trunkH, 8),
         trunkMat
       );
-      trunk.position.set(x, trunkH / 2, z);
+      trunk.position.set(0, trunkH / 2, 0);
+      treeGroup.add(trunk);
 
-      const crown = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(2.4 * scale, 1),
-        foliageMat
-      );
-      crown.position.set(x, trunkH + (1.8 * scale), z);
-      crown.castShadow = true;
-      group.add(trunk, crown);
+      // Organic cluster of foliage spheres with varied offsets
+      const crownCenters: [number, number, number, number][] = [
+        [0, trunkH + 1.8 * scale, 0, 2.2 * scale],
+        [0.8 * scale, trunkH + 2.4 * scale, 0.5 * scale, 1.8 * scale],
+        [-0.7 * scale, trunkH + 2.2 * scale, -0.6 * scale, 1.9 * scale],
+        [0.2 * scale, trunkH + 3.0 * scale, -0.4 * scale, 1.5 * scale],
+      ];
+
+      for (let i = 0; i < crownCenters.length; i++) {
+        const [cx, cy, cz, cr] = crownCenters[i];
+        const sphere = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(cr, 1),
+          i % 2 === 0 ? foliageMat1 : foliageMat2
+        );
+        sphere.position.set(cx, cy, cz);
+        treeGroup.add(sphere);
+      }
+
+      treeGroup.position.set(x, 0, z);
+      treeGroup.rotation.y = Math.cos(x * 2.1 + z * 1.5) * Math.PI;
+      group.add(treeGroup);
     };
 
-    // Helper: Add low dense trimmed hedge row
-    const addHedgeRow = (x1: number, z1: number, x2: number, z2: number, width = 0.7, height = 0.6) => {
+    // Helper: Add low trimmed hedge row
+    const addHedgeRow = (x1: number, z1: number, x2: number, z2: number, width = 0.7, height = 0.65) => {
       const dx = x2 - x1;
       const dz = z2 - z1;
       const len = Math.hypot(dx, dz);
@@ -271,7 +315,7 @@ export class FlagAndParkingGenerator {
         new THREE.BoxGeometry(len, height, width),
         foliageLimeMat
       );
-      hedgeMesh.position.set((x1 + x2) / 2, height / 2 + 0.05, (z1 + z2) / 2);
+      hedgeMesh.position.set((x1 + x2) / 2, height / 2 + 0.02, (z1 + z2) / 2);
       hedgeMesh.rotation.y = -angle;
       hedgeMesh.castShadow = true;
       group.add(hedgeMesh);
@@ -286,7 +330,6 @@ export class FlagAndParkingGenerator {
       );
       pole.position.set(x, poleH / 2, z);
 
-      // Horizontal cantilever luminaire arm & LED head
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.12), lampPoleMat);
       arm.position.set(x + 0.35, poleH - 0.1, z);
 
@@ -296,7 +339,7 @@ export class FlagAndParkingGenerator {
       group.add(pole, arm, head);
     };
 
-    // Helper: Angular Pedestrian Pathway with CRISP WHITE CONCRETE BORDERS on both sides
+    // Helper: Angular Pedestrian Pathway with Crisp White Concrete Borders on both sides
     const addPathWithWhiteBorders = (
       x1: number,
       z1: number,
@@ -312,9 +355,9 @@ export class FlagAndParkingGenerator {
 
       const curbW = 0.28;
       const centerW = totalWidth - curbW * 2;
-      const elev = 0.08;
+      const elev = 0.06;
 
-      // 1. Center Dark Asphalt/Slate Pavement
+      // Center Dark Asphalt/Slate Pavement
       const centerMesh = new THREE.Mesh(
         new THREE.BoxGeometry(len, 0.04, centerW),
         pathDarkMat
@@ -323,14 +366,14 @@ export class FlagAndParkingGenerator {
       centerMesh.rotation.y = -angle;
       centerMesh.receiveShadow = true;
 
-      // 2. Left White Concrete Border Curb
+      // Left White Concrete Border Curb
+      const perpAngle = angle + Math.PI / 2;
+      const offsetDist = totalWidth / 2 - curbW / 2;
+
       const leftCurb = new THREE.Mesh(
         new THREE.BoxGeometry(len, 0.08, curbW),
         pathWhiteCurbMat
       );
-      // Offset perpendicular to path
-      const perpAngle = angle + Math.PI / 2;
-      const offsetDist = totalWidth / 2 - curbW / 2;
       leftCurb.position.set(
         (x1 + x2) / 2 + Math.cos(perpAngle) * offsetDist,
         elev + 0.02,
@@ -339,7 +382,7 @@ export class FlagAndParkingGenerator {
       leftCurb.rotation.y = -angle;
       leftCurb.receiveShadow = true;
 
-      // 3. Right White Concrete Border Curb
+      // Right White Concrete Border Curb
       const rightCurb = new THREE.Mesh(
         new THREE.BoxGeometry(len, 0.08, curbW),
         pathWhiteCurbMat
@@ -356,46 +399,38 @@ export class FlagAndParkingGenerator {
     };
 
     // =========================================================================
-    // 1. SPACIOUS GEOMETRIC LAWNS WITH NATURAL CONTOURS (Matching Photograph)
+    // 1. GEOMETRIC LAWNS & ELEVATION (Elevation y = 0.02, above base turf)
     // =========================================================================
-    // Large maintained green lawn covering the entire central landscape
+    const lawnElev = 0.02;
+
     const mainLawn = new THREE.Mesh(new THREE.PlaneGeometry(240.0, 160.0), grassLightMat);
     mainLawn.rotation.x = -Math.PI / 2;
-    mainLawn.position.set(-80.0, 0.04, 405.0);
+    mainLawn.position.set(-80.0, lawnElev, 405.0);
     mainLawn.receiveShadow = true;
     group.add(mainLawn);
 
-    // Mown grass tone variation panels (creates realistic mowing stripe pattern)
+    // Mowing pattern stripe variations
     for (let lx = -180.0; lx <= 10.0; lx += 24.0) {
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(12.0, 150.0), grassMediumMat);
       stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(lx, 0.05, 405.0);
+      stripe.position.set(lx, lawnElev + 0.002, 405.0);
       stripe.receiveShadow = true;
       group.add(stripe);
     }
 
     // =========================================================================
-    // 2. GEOMETRIC ANGULAR PEDESTRIAN PATHWAYS (With White Concrete Borders)
-    //    Matching the exact angular criss-crossing geometry in the photograph
+    // 2. GEOMETRIC ANGULAR PEDESTRIAN PATHWAYS (Elevation y = 0.06)
     // =========================================================================
-    // Primary diagonal spine: from Gate 1 apron (-5, 452) across the gardens to (-110, 355)
     addPathWithWhiteBorders(-5.0, 450.0, -112.0, 355.0, 3.8);
-
-    // Counter diagonal path: from West lawn (-175, 448) towards central plaza (-35, 362)
     addPathWithWhiteBorders(-175.0, 448.0, -35.0, 362.0, 3.2);
-
-    // Cross-connecting angular paths creating the geometric lawn quadrants
     addPathWithWhiteBorders(-55.0, 455.0, -55.0, 355.0, 2.8);
     addPathWithWhiteBorders(-145.0, 405.0, 5.0, 405.0, 3.0);
     addPathWithWhiteBorders(-105.0, 450.0, -15.0, 450.0, 3.2);
     addPathWithWhiteBorders(-120.0, 365.0, 15.0, 365.0, 3.2);
-
-    // Outer perimeter concourse path connecting along the bottom near the road
     addPathWithWhiteBorders(-190.0, 460.0, 25.0, 460.0, 4.0);
 
     // =========================================================================
-    // 3. DISTINCTIVE GEOMETRIC TRIANGULAR SUNKEN RETAINING WALLS (From Photo)
-    //    Dark slate/charcoal angled stone retaining walls creating sunken planters
+    // 3. DISTINCTIVE TRIANGULAR SUNKEN RETAINING WALLS (From Photograph)
     // =========================================================================
     const createTriangularSunkenGarden = (p1: [number, number], p2: [number, number], p3: [number, number]) => {
       const wallH = 0.85;
@@ -411,7 +446,7 @@ export class FlagAndParkingGenerator {
           new THREE.BoxGeometry(len, wallH, wallThick),
           sunkenWallMat
         );
-        wallMesh.position.set((ptA[0] + ptB[0]) / 2, wallH / 2 + 0.05, (ptA[1] + ptB[1]) / 2);
+        wallMesh.position.set((ptA[0] + ptB[0]) / 2, wallH / 2 + 0.02, (ptA[1] + ptB[1]) / 2);
         wallMesh.rotation.y = -ang;
         wallMesh.castShadow = true;
         group.add(wallMesh);
@@ -426,23 +461,21 @@ export class FlagAndParkingGenerator {
       const cz = (p1[1] + p2[1] + p3[1]) / 3;
       const sunkenLawn = new THREE.Mesh(new THREE.CircleGeometry(4.5, 6), grassDarkMat);
       sunkenLawn.rotation.x = -Math.PI / 2;
-      sunkenLawn.position.set(cx, 0.06, cz);
+      sunkenLawn.position.set(cx, 0.04, cz);
       group.add(sunkenLawn);
     };
 
-    // Prominent triangular sunken retaining features clearly seen in photograph center
     createTriangularSunkenGarden([-42.0, 418.0], [-26.0, 418.0], [-34.0, 432.0]);
     createTriangularSunkenGarden([-78.0, 396.0], [-62.0, 396.0], [-70.0, 410.0]);
     createTriangularSunkenGarden([-115.0, 420.0], [-98.0, 420.0], [-106.0, 435.0]);
 
     // =========================================================================
-    // 4. ROWS OF ORNAMENTAL TREES & HEDGES ALONG WALKWAYS (From Photograph)
+    // 4. TRIMMED HEDGES & ORGANIC TREES
     // =========================================================================
-    // Hedges along primary paths
     addHedgeRow(-185.0, 458.0, 20.0, 458.0, 0.65, 0.6);
     addHedgeRow(-105.0, 448.0, -18.0, 448.0, 0.6, 0.55);
 
-    // Rows of conical ornamental trees lining pathways
+    // Rows of ornamental trees along garden paths
     for (let tx = -180.0; tx <= 15.0; tx += 12.0) {
       addOrnamentalTree(tx, 456.0, 0.95);
     }
@@ -455,7 +488,7 @@ export class FlagAndParkingGenerator {
     }
 
     // =========================================================================
-    // 5. SLENDER BLACK OUTDOOR LAMP POSTS (Evenly Spaced Along Walkways)
+    // 5. SLENDER BLACK OUTDOOR LAMP POSTS
     // =========================================================================
     for (let lx = -180.0; lx <= 15.0; lx += 18.0) {
       addLampPost(lx, 462.5);
@@ -469,14 +502,12 @@ export class FlagAndParkingGenerator {
     }
 
     // =========================================================================
-    // 6. PROMINENT TALL METALLIC HIGH-MAST LIGHTING TOWER (Right Side of Landscape)
-    //    Matches real photograph: 28m tapered silver pole with circular 8-light cluster
+    // 6. PROMINENT 28M METALLIC HIGH-MAST LIGHTING TOWER (Right Side)
     // =========================================================================
     const mastX = 32.0;
     const mastZ = 380.0;
     const mastHeight = 28.0;
 
-    // Concrete octagonal foundation base
     const mastBase = new THREE.Mesh(
       new THREE.CylinderGeometry(1.6, 1.8, 0.9, 8),
       new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
@@ -484,7 +515,6 @@ export class FlagAndParkingGenerator {
     mastBase.position.set(mastX, 0.45, mastZ);
     group.add(mastBase);
 
-    // 28m Tapered metallic mast
     const mastPole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.2, 0.65, mastHeight, 16),
       mastMat
@@ -493,7 +523,6 @@ export class FlagAndParkingGenerator {
     mastPole.castShadow = true;
     group.add(mastPole);
 
-    // Circular floodlight luminaire ring at top
     const ringRadius = 1.35;
     const ringY = mastHeight + 0.8;
     const lightRing = new THREE.Mesh(
@@ -504,7 +533,6 @@ export class FlagAndParkingGenerator {
     lightRing.position.set(mastX, ringY, mastZ);
     group.add(lightRing);
 
-    // 8 Multi-directional LED Floodlight Luminaires
     const floodlightGeo = new THREE.BoxGeometry(0.35, 0.22, 0.35);
     const floodlightMat = new THREE.MeshStandardMaterial({
       color: 0xfef08a,
@@ -523,7 +551,6 @@ export class FlagAndParkingGenerator {
       group.add(fl);
     }
 
-    // Top Lightning Finial Spire
     const finial = new THREE.Mesh(
       new THREE.CylinderGeometry(0.04, 0.12, 2.2, 8),
       mastMat
@@ -538,28 +565,21 @@ export class FlagAndParkingGenerator {
     }
 
     // =========================================================================
-    // 7. PARTIALLY DEVELOPED CONSTRUCTION AREA (Right Foreground, From Photo)
-    //    Sloped exposed soil/rock mound, construction materials, temporary green safety fencing
+    // 7. REALISTIC CONSTRUCTION AREA (Right Foreground)
     // =========================================================================
-    const constrMinX = 22.0;
-    const constrMaxX = 75.0;
-    const constrMinZ = 438.0;
-    const constrMaxZ = 478.0;
-
-    // Sloped earth and gravel mound
     const soilMat = new THREE.MeshStandardMaterial({
       color: COLOR_SOIL_BROWN,
       roughness: 0.95,
       metalness: 0.02,
     });
-    const moundGeo = new THREE.ConeGeometry(24.0, 3.2, 12);
+    const moundGeo = new THREE.ConeGeometry(24.0, 3.2, 16);
     moundGeo.scale(1.2, 1, 0.8);
     const moundMesh = new THREE.Mesh(moundGeo, soilMat);
     moundMesh.position.set(48.0, 1.2, 458.0);
     moundMesh.receiveShadow = true;
     group.add(moundMesh);
 
-    // Stacks of precast concrete kerbs / building blocks
+    // Stacks of precast concrete kerbs
     const blockMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
     for (let bx = 28.0; bx <= 42.0; bx += 4.5) {
       const blockStack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 1.6), blockMat);
@@ -567,7 +587,7 @@ export class FlagAndParkingGenerator {
       group.add(blockStack);
     }
 
-    // Temporary Vibrant Green Mesh Safety Barrier Fencing (Prominently visible in photo)
+    // Temporary Emerald-Green Mesh Safety Barrier Fencing
     const fenceMat = new THREE.MeshStandardMaterial({
       color: COLOR_SAFETY_GREEN,
       roughness: 0.8,
@@ -577,7 +597,6 @@ export class FlagAndParkingGenerator {
     });
     const fenceH = 1.6;
 
-    // Angled fencing along the perimeter of the construction mound
     const fencePts: [number, number][] = [
       [22.0, 442.0],
       [32.0, 444.0],
@@ -593,11 +612,10 @@ export class FlagAndParkingGenerator {
       const angle = Math.atan2(dz, dx);
 
       const fMesh = new THREE.Mesh(new THREE.PlaneGeometry(len, fenceH), fenceMat);
-      fMesh.position.set((x1 + x2) / 2, fenceH / 2 + 0.1, (z1 + z2) / 2);
+      fMesh.position.set((x1 + x2) / 2, fenceH / 2 + 0.04, (z1 + z2) / 2);
       fMesh.rotation.y = -angle;
       group.add(fMesh);
 
-      // Metal stakes supporting the fence
       const stake = new THREE.Mesh(
         new THREE.CylinderGeometry(0.04, 0.04, fenceH + 0.3, 6),
         lampPoleMat
@@ -607,18 +625,16 @@ export class FlagAndParkingGenerator {
     }
 
     // =========================================================================
-    // 8. CURVED CAMPUS ROADS & BLACK-AND-WHITE CHECKERED CURBS (Foreground)
+    // 8. FOREGROUND CURVED ROAD & CHECKERED CURBS (Elevation y = 0.04)
     // =========================================================================
-    // Road running along the foreground edge
     const foreRoadW = 220.0;
     const foreRoadD = 12.0;
     const foreRoad = new THREE.Mesh(new THREE.PlaneGeometry(foreRoadW, foreRoadD), roadMat);
-    foreRoad.position.set(-80.0, 0.05, 472.0);
+    foreRoad.position.set(-80.0, 0.04, 472.0);
     foreRoad.rotation.x = -Math.PI / 2;
     foreRoad.receiveShadow = true;
     group.add(foreRoad);
 
-    // Continuous Checkered Curb Stone lining the road edge (clearly visible in photograph!)
     const curbGeo = new THREE.BoxGeometry(foreRoadW, 0.22, 0.4);
     const curbMesh = new THREE.Mesh(curbGeo, checkeredCurbMat);
     curbMesh.position.set(-80.0, 0.11, 465.8);
@@ -626,76 +642,73 @@ export class FlagAndParkingGenerator {
     group.add(curbMesh);
 
     // =========================================================================
-    // 9. BACKGROUND HORIZON LANDSCAPE & PERIMETER VEGETATION
-    //    Green vegetation belts, distant low-rise industrial structures fading into haze
+    // 9. BACKGROUND PERIMETER SHADE TREES
     // =========================================================================
-    // Perimeter dense tree belts in background
-    for (let px = -220.0; px <= 80.0; px += 18.0) {
-      addPerimeterTree(px, 335.0, 1.4);
-      addPerimeterTree(px + 9.0, 325.0, 1.6);
+    for (let px = -220.0; px <= 80.0; px += 20.0) {
+      addShadeTree(px, 335.0, 1.35);
+      addShadeTree(px + 10.0, 322.0, 1.5);
     }
-    for (let pz = 330.0; pz <= 460.0; pz += 22.0) {
-      addPerimeterTree(-215.0, pz, 1.5);
-    }
-
-    // Distant low-rise industrial / academic structures fading into the horizon (Z: 280 - 310)
-    const distBldgMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      roughness: 0.9,
-    });
-    for (const [bx, bz, bw, bd, bh] of [
-      [-160, 295, 38, 18, 6.5],
-      [-105, 290, 44, 22, 8.0],
-      [-40, 285, 52, 20, 7.2],
-      [35, 292, 36, 16, 6.0],
-    ] as [number, number, number, number, number][]) {
-      const distBldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), distBldgMat);
-      distBldg.position.set(bx, bh / 2, bz);
-      group.add(distBldg);
+    for (let pz = 330.0; pz <= 460.0; pz += 24.0) {
+      addShadeTree(-215.0, pz, 1.4);
     }
 
     // =========================================================================
-    // 10. FLAG PARK PLAZA & ANIMATED INDIAN NATIONAL FLAG
+    // 10. CLEAN CENTRAL PLAZA & 32M FLAGPOLE (Point 8: Clean concentric structure)
     // =========================================================================
     const flagX = -66.0;
     const flagZ = 376.0;
 
+    // Concentric stepped granite podium without overlapping surfaces
+    const graniteStepMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.65,
+      metalness: 0.1,
+    });
+    const darkPodiumMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.6,
+      metalness: 0.2,
+    });
+
     const step1 = new THREE.Mesh(
       new THREE.CylinderGeometry(9.2, 9.6, 0.35, 32),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+      graniteStepMat
     );
-    step1.position.set(flagX, 0.18, flagZ);
+    step1.position.set(flagX, 0.175, flagZ);
+
     const step2 = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.8, 7.2, 0.45, 32),
-      pathDarkMat
+      new THREE.CylinderGeometry(6.6, 7.0, 0.35, 32),
+      darkPodiumMat
     );
-    step2.position.set(flagX, 0.52, flagZ);
+    step2.position.set(flagX, 0.525, flagZ);
+
     const step3 = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 4.5, 0.55, 32),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+      new THREE.CylinderGeometry(4.2, 4.5, 0.35, 32),
+      graniteStepMat
     );
-    step3.position.set(flagX, 0.95, flagZ);
+    step3.position.set(flagX, 0.875, flagZ);
+
     const plinth = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.7, 2.2, 1.8, 16),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.35 })
+      new THREE.CylinderGeometry(1.6, 2.0, 1.2, 16),
+      darkPodiumMat
     );
-    plinth.position.set(flagX, 2.1, flagZ);
+    plinth.position.set(flagX, 1.65, flagZ);
     group.add(step1, step2, step3, plinth);
 
     // 32m Stainless-Steel Flagpole
     const poleHeight = 32.0;
     const flagPole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.38, poleHeight, 16),
+      new THREE.CylinderGeometry(0.12, 0.34, poleHeight, 16),
       mastMat
     );
-    flagPole.position.set(flagX, 2.5 + poleHeight / 2, flagZ);
+    flagPole.position.set(flagX, 2.25 + poleHeight / 2, flagZ);
     flagPole.castShadow = true;
 
     const flagFinial = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 16, 16),
+      new THREE.SphereGeometry(0.40, 16, 16),
       new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.2, metalness: 0.85 })
     );
-    flagFinial.position.set(flagX, 2.5 + poleHeight + 0.35, flagZ);
+    flagFinial.position.set(flagX, 2.25 + poleHeight + 0.35, flagZ);
     group.add(flagPole, flagFinial);
 
     // Realistic Movable Indian National Flag (Tricolour)
@@ -720,7 +733,7 @@ export class FlagAndParkingGenerator {
     flagMesh.castShadow = true;
 
     const flagPivot = new THREE.Group();
-    flagPivot.position.set(flagX, 2.5 + poleHeight - flagH / 2 - 0.35, flagZ);
+    flagPivot.position.set(flagX, 2.25 + poleHeight - flagH / 2 - 0.35, flagZ);
     const baseWindYaw = -Math.PI * 0.72;
     flagPivot.rotation.y = baseWindYaw;
     flagPivot.add(flagMesh);

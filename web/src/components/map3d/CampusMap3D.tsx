@@ -31,6 +31,59 @@ interface CampusMap3DProps {
   onLabelsUpdate?: (labels: CampusLabel[]) => void;
 }
 
+function createNaturalGrassTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  // Natural vibrant green base (#38a169)
+  ctx.fillStyle = '#38a169';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle mowing stripes (alternating soft luminance bands)
+  const stripeW = 64;
+  for (let x = 0; x < size; x += stripeW * 2) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.fillRect(x, 0, stripeW, size);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+    ctx.fillRect(x + stripeW, 0, stripeW, size);
+  }
+
+  // Organic grass blade / turf texture flecks
+  for (let i = 0; i < 6000; i++) {
+    const gx = Math.random() * size;
+    const gy = Math.random() * size;
+    const colorType = Math.random();
+    if (colorType < 0.35) {
+      ctx.fillStyle = '#48bb78';
+    } else if (colorType < 0.7) {
+      ctx.fillStyle = '#2f855a';
+    } else {
+      ctx.fillStyle = '#68d391';
+    }
+    const h = 2 + Math.random() * 3;
+    ctx.fillRect(gx, gy, 1.5, h);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(90, 90);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+let cachedCampusGrassTexture: THREE.CanvasTexture | null = null;
+function getCampusGrassTexture(): THREE.CanvasTexture {
+  if (!cachedCampusGrassTexture) {
+    cachedCampusGrassTexture = createNaturalGrassTexture();
+  }
+  return cachedCampusGrassTexture;
+}
+
 export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   (
     {
@@ -304,15 +357,18 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     scene.add(sunLight);
     sunLightRef.current = sunLight;
 
-    // Solid Non-Transparent Dark Campus Turf Ground (2.2km x 2.2km)
+    // Natural Green Campus Turf Ground (2.2km x 2.2km)
     const groundGeo = new THREE.PlaneGeometry(2200, 2200);
+    const grassTex = getCampusGrassTexture();
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x142818, // Rich opaque campus turf
-      roughness: 0.95,
-      metalness: 0.05,
+      map: grassTex,
+      color: 0xffffff,
+      roughness: 0.92,
+      metalness: 0.02,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0.0;
     ground.receiveShadow = true;
     scene.add(ground);
     groundMeshRef.current = ground;
@@ -732,6 +788,9 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       }
       if (groundMeshRef.current) {
         groundMeshRef.current.receiveShadow = false;
+        if (groundMeshRef.current.material instanceof THREE.MeshStandardMaterial) {
+          groundMeshRef.current.material.color.setHex(0x52796f);
+        }
       }
 
       // Soft cool moonlight placed high overhead in celestial space
@@ -778,20 +837,24 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       if (streetLampsGroupRef.current) streetLampsGroupRef.current.visible = true;
     } else {
       sceneRef.current.background = new THREE.Color(0x7dd3fc);
-      sceneRef.current.fog = new THREE.FogExp2(0xe0f2fe, 0.0007);
+      sceneRef.current.fog = new THREE.FogExp2(0xe0f2fe, 0.00025);
 
       sunLightRef.current.castShadow = true;
       if (groundMeshRef.current) {
         groundMeshRef.current.receiveShadow = true;
+        if (groundMeshRef.current.material instanceof THREE.MeshStandardMaterial) {
+          groundMeshRef.current.material.color.setHex(0xffffff);
+        }
       }
-      sunLightRef.current.color.setHex(0xffffff);
-      sunLightRef.current.intensity = 1.45;
+      sunLightRef.current.color.setHex(0xfffaee);
+      sunLightRef.current.intensity = 1.6;
 
-      ambientLightRef.current.color.setHex(0xffffff);
-      ambientLightRef.current.intensity = 0.7;
+      ambientLightRef.current.color.setHex(0xe0f2fe);
+      ambientLightRef.current.intensity = 1.1;
 
-      hemiLightRef.current.color.setHex(0x38bdf8);
-      hemiLightRef.current.groundColor.setHex(0x1e293b);
+      hemiLightRef.current.color.setHex(0x7dd3fc);
+      hemiLightRef.current.groundColor.setHex(0x22543d);
+      hemiLightRef.current.intensity = 0.85;
 
       if (starsRef.current) starsRef.current.visible = false;
 
