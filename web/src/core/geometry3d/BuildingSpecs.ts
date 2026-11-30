@@ -22,6 +22,8 @@ export const BUILDING_FLOOR_COUNTS: Record<string, number> = {
   'new academic block': 12,
   'annapurna mess': 2,            // 2-storey central dining facility
   'office': 2,
+  'gate 3': 1,
+  'gate 1': 1,
 };
 
 export function getBuildingFloors(name: string): number {

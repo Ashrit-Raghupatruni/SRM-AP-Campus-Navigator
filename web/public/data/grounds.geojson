@@ -1012,6 +1012,75 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gate3_south_garden_island",
+        "name": "Gate 3 South Garden Island",
+        "leisure": "park",
+        "landuse": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.5085286, 16.4642597],
+            [80.5085099, 16.4641878],
+            [80.5084537, 16.4641339],
+            [80.50836, 16.4641339],
+            [80.5083038, 16.4641878],
+            [80.5083319, 16.4642597],
+            [80.5084162, 16.4642866],
+            [80.5085286, 16.4642597]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gate3_north_garden_island",
+        "name": "Gate 3 North Garden Island",
+        "leisure": "park",
+        "landuse": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.5085286, 16.4645381],
+            [80.5084256, 16.4645112],
+            [80.5083319, 16.4645381],
+            [80.5083038, 16.46461],
+            [80.50836, 16.4646639],
+            [80.5084537, 16.4646639],
+            [80.5085099, 16.46461],
+            [80.5085286, 16.4645381]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gate3_promenade_green_buffer",
+        "name": "Gate 3 Promenade Green Buffer",
+        "leisure": "park",
+        "landuse": "grass"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.5083038, 16.4644393],
+            [80.5078167, 16.4644393],
+            [80.5078167, 16.4644528],
+            [80.5083038, 16.4644528],
+            [80.5083038, 16.4644393]
+          ]
+        ]
+      }
     }
   ]
 }

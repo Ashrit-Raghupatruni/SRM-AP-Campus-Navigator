@@ -1410,6 +1410,31 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_gate_3",
+      "properties": {
+        "@id": "srmap_gate_3",
+        "name": "Gate 3 (East Academic Entrance)",
+        "building": "yes",
+        "building:levels": 1,
+        "height": 18.0,
+        "amenity": "security",
+        "office": "security",
+        "category": "Gate"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.5086504, 16.4645247],
+            [80.5084818, 16.4643989],
+            [80.5086504, 16.4642731],
+            [80.5086504, 16.4645247]
+          ]
+        ]
+      }
     }
   ]
 }
