@@ -7,7 +7,6 @@ import { VedavathiHostelGenerator } from './VedavathiHostelGenerator';
 import { AnnapurnaMessGenerator } from './AnnapurnaMessGenerator';
 import { AcademicComplexCanopyGenerator } from './AcademicComplexCanopyGenerator';
 import { Gate1EntranceGenerator } from './Gate1EntranceGenerator';
-import { Gate3EntranceGenerator } from './Gate3EntranceGenerator';
 import { ModularHostelGenerator } from './ModularHostelGenerator';
 import { AcademicPavilionGenerator } from './AcademicPavilionGenerator';
 import { NABBlockGenerator } from './NABBlockGenerator';
@@ -35,9 +34,8 @@ export class ArchitecturalBuildingBuilder {
     }
 
     // 1. Build Landmark Monument: Gate 1 Entrance at southern campus boulevard
-    const gate1 = Gate1EntranceGenerator.generate(isNight, facilitiesGeoJSON);
+    const gate1 = Gate1EntranceGenerator.generate(facilitiesGeoJSON);
     rootGroup.add(gate1.group);
-    windows.push(...gate1.windows);
     labels.push({
       id: 'gate_1',
       name: gate1.name,
@@ -99,8 +97,6 @@ export class ArchitecturalBuildingBuilder {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'homi_bhabha');
       } else if (lower.includes('office')) {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'office');
-      } else if (lower.includes('gate 3') || lower.includes('gate - 3')) {
-        result = Gate3EntranceGenerator.generate(isNight, facilitiesGeoJSON);
       }
 
       if (result) {

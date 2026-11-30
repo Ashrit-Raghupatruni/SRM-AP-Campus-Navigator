@@ -1187,25 +1187,6 @@
           ]
         ]
       }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "id": "gate3_pedestrian_promenade",
-        "name": "Gate 3 Tiled Pedestrian Promenade",
-        "highway": "footway",
-        "surface": "paved",
-        "foot": "yes"
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [80.5084818, 16.4644708],
-          [80.5083038, 16.4644708],
-          [80.5078167, 16.4644708],
-          [80.5070064, 16.4644047]
-        ]
-      }
     }
   ]
 }

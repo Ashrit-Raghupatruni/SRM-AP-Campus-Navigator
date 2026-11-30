@@ -12,7 +12,7 @@ export interface UserLocation {
 // Canonical SRM AP Campus Landmark Fallbacks if location permission is denied
 export const CAMPUS_FALLBACK_ORIGINS: { id: string; label: string; lat: number; lng: number }[] = [
   { id: 'gate1', label: 'Main Entrance (Gate 1)', lat: 16.46001, lng: 80.50701 },
-  { id: 'gate3', label: 'Academic Gate (Gate 3)', lat: 16.46440, lng: 80.50862 },
+  { id: 'gate3', label: 'Academic Gate (Gate 3)', lat: 16.46385, lng: 80.50815 },
   { id: 'central_plaza', label: 'Academic Central Plaza', lat: 16.46408, lng: 80.50688 },
   { id: 'ganga_hostel', label: 'Ganga Boys Hostel', lat: 16.46348, lng: 80.50662 },
   { id: 'girls_hostels', label: 'Girls Hostels Complex', lat: 16.46608, lng: 80.50820 },

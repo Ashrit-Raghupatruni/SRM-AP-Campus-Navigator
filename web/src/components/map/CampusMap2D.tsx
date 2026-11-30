@@ -479,55 +479,6 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           }
         }
 
-        // 2c. Gate 3 (East Academic Entrance) Delta Canopy & Checkered Promenade
-        {
-          const pApex = worldToScreen(171.0, -35.5, w, h, cam);
-          const pNorth = worldToScreen(189.0, -49.5, w, h, cam);
-          const pSouth = worldToScreen(189.0, -21.5, w, h, cam);
-          const pCenter = worldToScreen(186.0, -35.5, w, h, cam);
-
-          // Delta-chevron canopy triangle
-          ctx.beginPath();
-          ctx.moveTo(pNorth.x, pNorth.y);
-          ctx.lineTo(pApex.x, pApex.y);
-          ctx.lineTo(pSouth.x, pSouth.y);
-          ctx.closePath();
-          ctx.fillStyle = night ? '#1e293b' : '#334155';
-          ctx.fill();
-          ctx.strokeStyle = '#f8fafc';
-          ctx.lineWidth = Math.max(1.2, 1.6 * cam.scale);
-          ctx.stroke();
-
-          // Central guardhouse cabin inside canopy
-          const cabinPt = worldToScreen(178.0, -35.5, w, h, cam);
-          const cW = Math.max(4, 8.0 * cam.scale);
-          const cD = Math.max(2, 4.4 * cam.scale);
-          ctx.fillStyle = night ? '#334155' : '#f8fafc';
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 1.0;
-          ctx.fillRect(cabinPt.x - cW / 2, cabinPt.y - cD / 2, cW, cD);
-          ctx.strokeRect(cabinPt.x - cW / 2, cabinPt.y - cD / 2, cW, cD);
-
-          // Checkered Promenade alongside avenue
-          const promStart = worldToScreen(170.0, -43.5, w, h, cam);
-          const promEnd = worldToScreen(110.0, -43.5, w, h, cam);
-          ctx.beginPath();
-          ctx.moveTo(promStart.x, promStart.y);
-          ctx.lineTo(promEnd.x, promEnd.y);
-          ctx.strokeStyle = night ? '#94a3b8' : '#cbd5e1';
-          ctx.lineWidth = Math.max(2, 4.0 * cam.scale);
-          ctx.stroke();
-
-          if (showLabelsRef.current) {
-            ctx.save();
-            ctx.font = `700 ${Math.max(9, Math.min(13, 10.5 * cam.scale))}px Inter, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = night ? '#fca5a5' : '#991b1b';
-            ctx.fillText('⛩ Gate 3 (East Academic Entrance)', pCenter.x, pCenter.y + 20);
-            ctx.restore();
-          }
-        }
-
         // 3. Sports Facilities (pale green / terracotta track / blue courts)
         for (const sp of sportsLocalRef.current) {
           const sportType = String(sp.feature?.properties?.sport || '').toLowerCase();

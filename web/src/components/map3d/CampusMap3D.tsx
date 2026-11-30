@@ -4,6 +4,7 @@ import { latLngToLocal } from '../../core/geo';
 import { ArchitecturalBuildingBuilder } from '../../core/geometry3d/ArchitecturalBuildingBuilder';
 import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuilder';
 import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
+import { Gate1EntranceGenerator } from '../../core/geometry3d/Gate1EntranceGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
 export type { CampusLabel };
 
@@ -826,9 +827,15 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     scene.add(flagParkingGroup);
     flagUpdaterRef.current = updateFlag;
 
+    // Gate 1 (New SRM University-AP Main Entrance)
+    const gate1Result = Gate1EntranceGenerator.generate(solarInfo.isNight);
+    scene.add(gate1Result.group);
+    windowPanelsRef.current.push(...gate1Result.windows);
+
     return () => {
       flagUpdaterRef.current = null;
       if (flagParkingGroup && scene) scene.remove(flagParkingGroup);
+      if (gate1Result.group && scene) scene.remove(gate1Result.group);
     };
   }, [buildingsGeoJSON, solarInfo.isNight]);
 
