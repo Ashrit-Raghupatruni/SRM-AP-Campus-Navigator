@@ -107,6 +107,23 @@ export default function App() {
   const routingGraph = useMemo(() => new PedestrianGraph(), []);
   const searchIndex = useMemo(() => new CampusSearchIndex(), []);
 
+  // Fast GeoJSON Signature helper to prevent redundant React state churn and scene rebuilds
+  const appliedBuildingSigRef = useRef<string>('');
+  const appliedPathSigRef = useRef<string>('');
+  const appliedRoadSigRef = useRef<string>('');
+  const appliedGroundSigRef = useRef<string>('');
+  const appliedSportSigRef = useRef<string>('');
+
+  const computeGeoJSONSignature = (geojson: any): string => {
+    if (!geojson || !geojson.features || !Array.isArray(geojson.features)) return '';
+    const len = geojson.features.length;
+    if (len === 0) return '0';
+    const first = geojson.features[0];
+    const last = geojson.features[len - 1];
+    const mid = geojson.features[Math.floor(len / 2)];
+    return `${len}_${first.id || first.properties?.name || ''}_${mid.id || ''}_${last.id || last.properties?.name || ''}`;
+  };
+
   // Initialize Geolocation Tracking
   useEffect(() => {
     const stopTracking = GeolocationService.startTracking((loc: UserLocation) => {
@@ -134,14 +151,30 @@ export default function App() {
 
     async function loadProgressiveCampus() {
       try {
-        // Check IndexedDB first for instant instant return
+        // Check IndexedDB first for instant return
         const cachedOverview = await IDBCacheStorage.get<any>('srmap_core_overview');
         if (cachedOverview && isMounted) {
-          setBuildingsData(cachedOverview.buildings);
-          setPathsData(cachedOverview.paths);
-          setRoadsData(cachedOverview.roads);
-          setGroundsData(cachedOverview.grounds);
-          setSportsData(cachedOverview.sports);
+          if (cachedOverview.buildings) {
+            appliedBuildingSigRef.current = computeGeoJSONSignature(cachedOverview.buildings);
+            setBuildingsData(cachedOverview.buildings);
+          }
+          if (cachedOverview.paths) {
+            appliedPathSigRef.current = computeGeoJSONSignature(cachedOverview.paths);
+            setPathsData(cachedOverview.paths);
+          }
+          if (cachedOverview.roads) {
+            appliedRoadSigRef.current = computeGeoJSONSignature(cachedOverview.roads);
+            setRoadsData(cachedOverview.roads);
+          }
+          if (cachedOverview.grounds) {
+            appliedGroundSigRef.current = computeGeoJSONSignature(cachedOverview.grounds);
+            setGroundsData(cachedOverview.grounds);
+          }
+          if (cachedOverview.sports) {
+            appliedSportSigRef.current = computeGeoJSONSignature(cachedOverview.sports);
+            setSportsData(cachedOverview.sports);
+          }
+
           setLoadingStatus((prev) => ({ ...prev, mapOverview: true, academicBlocks: true }));
           if (cachedOverview.paths) {
             routingGraph.loadFromGeoJSON(cachedOverview.paths, cachedOverview.roads);
@@ -159,11 +192,37 @@ export default function App() {
         ]);
 
         if (!isMounted) return;
-        setBuildingsData(bRes);
-        setPathsData(pRes);
-        setRoadsData(rRes);
-        setGroundsData(gRes);
-        setSportsData(sRes);
+
+        // Compare signatures before invoking state setters to avoid duplicate React re-renders & 3D rebuilds
+        const newBSig = computeGeoJSONSignature(bRes);
+        if (bRes && newBSig !== appliedBuildingSigRef.current) {
+          appliedBuildingSigRef.current = newBSig;
+          setBuildingsData(bRes);
+        }
+
+        const newPSig = computeGeoJSONSignature(pRes);
+        if (pRes && newPSig !== appliedPathSigRef.current) {
+          appliedPathSigRef.current = newPSig;
+          setPathsData(pRes);
+        }
+
+        const newRSig = computeGeoJSONSignature(rRes);
+        if (rRes && newRSig !== appliedRoadSigRef.current) {
+          appliedRoadSigRef.current = newRSig;
+          setRoadsData(rRes);
+        }
+
+        const newGSig = computeGeoJSONSignature(gRes);
+        if (gRes && newGSig !== appliedGroundSigRef.current) {
+          appliedGroundSigRef.current = newGSig;
+          setGroundsData(gRes);
+        }
+
+        const newSSig = computeGeoJSONSignature(sRes);
+        if (sRes && newSSig !== appliedSportSigRef.current) {
+          appliedSportSigRef.current = newSSig;
+          setSportsData(sRes);
+        }
 
         // Cache in IDB for instant subsequent visits
         IDBCacheStorage.set('srmap_core_overview', {
@@ -180,7 +239,7 @@ export default function App() {
           academicBlocks: true,
         }));
 
-        // Stage 2: Ingest Pedestrian Routing Graph
+        // Stage 2: Ingest Pedestrian Routing Graph (loadFromGeoJSON has its own signature guard)
         if (pRes) {
           routingGraph.loadFromGeoJSON(pRes, rRes);
           setLoadingStatus((prev) => ({ ...prev, navigationGraph: true }));

@@ -70,6 +70,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
   // Label anchors in 3D world space
   const labelAnchorsRef = useRef<{ id: string; name: string; category: string; color: string; pos: THREE.Vector3; feature: any }[]>([]);
+  const lastRenderedBuildingSigRef = useRef<string>('');
 
   // Orbit camera control state (Aerial Overview)
   const isDraggingRef = useRef(false);
@@ -802,6 +803,12 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     const scene = sceneRef.current;
     if (!scene || !buildingsGeoJSON || !buildingsGeoJSON.features) return;
 
+    // Fast signature check to avoid rebuilding if GeoJSON content has not changed
+    const bLen = buildingsGeoJSON.features.length;
+    const bSig = `${bLen}_${buildingsGeoJSON.features[0]?.id || ''}_${buildingsGeoJSON.features[bLen - 1]?.id || ''}`;
+    if (lastRenderedBuildingSigRef.current === bSig) return;
+    lastRenderedBuildingSigRef.current = bSig;
+
     // Clear old building groups and meshes
     buildingMeshesRef.current.forEach((m) => {
       if (m.parent) m.parent.remove(m);
@@ -837,7 +844,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       if (flagParkingGroup && scene) scene.remove(flagParkingGroup);
       if (gate1Result.group && scene) scene.remove(gate1Result.group);
     };
-  }, [buildingsGeoJSON, solarInfo.isNight]);
+  }, [buildingsGeoJSON]);
 
   // Roads, Pedestrian Walkways & Street Lamp Orbs
   useEffect(() => {

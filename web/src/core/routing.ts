@@ -10,6 +10,7 @@ export interface GraphNode {
 
 export class PedestrianGraph {
   nodes: Map<string, GraphNode> = new Map();
+  loadedSignature: string = '';
 
   private makeKey(lat: number, lng: number): string {
     return `${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -34,6 +35,18 @@ export class PedestrianGraph {
   }
 
   loadFromGeoJSON(pathsGeoJSON: any, roadsGeoJSON?: any) {
+    const pLen = pathsGeoJSON?.features?.length || 0;
+    const rLen = roadsGeoJSON?.features?.length || 0;
+    const signature = `${pLen}_${rLen}_${pathsGeoJSON?.features?.[0]?.id || ''}_${roadsGeoJSON?.features?.[0]?.id || ''}`;
+    
+    // Skip rebuild if data is completely unchanged
+    if (this.loadedSignature === signature && this.nodes.size > 0) {
+      return;
+    }
+
+    this.nodes.clear();
+    this.loadedSignature = signature;
+
     const processFeatureCollection = (geojson: any) => {
       if (!geojson || !geojson.features) return;
       for (const feature of geojson.features) {

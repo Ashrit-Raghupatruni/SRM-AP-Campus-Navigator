@@ -14,6 +14,26 @@ import { NABBlockGenerator } from './NABBlockGenerator';
 import { latLngToLocal } from '../geo';
 import { getBuildingFloors, getBuildingPalette } from './BuildingSpecs';
 
+// Module-level shared geometries and material pool to eliminate thousands of per-window allocations
+const SHARED_WINDOW_BOX_GEO = new THREE.BoxGeometry(2.4, 1.8, 0.4);
+const windowMaterialPool = new Map<string, THREE.MeshStandardMaterial>();
+
+function getWindowMaterial(color: number, nightColor: number, isNight: boolean): THREE.MeshStandardMaterial {
+  const key = `${color}_${nightColor}_${isNight ? '1' : '0'}`;
+  let mat = windowMaterialPool.get(key);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.1,
+      metalness: 0.9,
+      emissive: isNight ? nightColor : 0x000000,
+      emissiveIntensity: isNight ? 0.8 : 0.0,
+    });
+    windowMaterialPool.set(key, mat);
+  }
+  return mat;
+}
+
 export class ArchitecturalBuildingBuilder {
   static buildCampus(
     buildingsGeoJSON: any,
@@ -195,8 +215,8 @@ export class ArchitecturalBuildingBuilder {
       rootGroup.add(buildingMesh);
       buildingMeshes.push(buildingMesh);
 
-      // Floor horizontal division bands (cantilever slabs)
-      for (let f = 1; f < floors; f++) {
+      // Floor horizontal division bands (cantilever slabs) - Reusing single slab geometry & material per building
+      if (floors > 1) {
         const slabShapeGeo = new THREE.ShapeGeometry(shape);
         slabShapeGeo.rotateX(Math.PI / 2);
         const slabMat = new THREE.MeshStandardMaterial({
@@ -205,9 +225,11 @@ export class ArchitecturalBuildingBuilder {
           metalness: 0.1,
           side: THREE.DoubleSide,
         });
-        const slabMesh = new THREE.Mesh(slabShapeGeo, slabMat);
-        slabMesh.position.y = f * floorH;
-        rootGroup.add(slabMesh);
+        for (let f = 1; f < floors; f++) {
+          const slabMesh = new THREE.Mesh(slabShapeGeo, slabMat);
+          slabMesh.position.y = f * floorH;
+          rootGroup.add(slabMesh);
+        }
       }
 
       // Parapet roof rim
@@ -224,7 +246,9 @@ export class ArchitecturalBuildingBuilder {
       roofMesh.receiveShadow = true;
       rootGroup.add(roofMesh);
 
-      // Window matrices along the perimeter walls
+      // Window matrices along the perimeter walls - Reusing SHARED_WINDOW_BOX_GEO & pooled material
+      const winMat = getWindowMaterial(palette.windowColor, palette.nightWindow, isNight);
+
       for (let f = 0; f < floors; f++) {
         const winY = f * floorH + 1.2;
         for (let i = 0; i < coords.length - 1; i++) {
@@ -244,15 +268,7 @@ export class ArchitecturalBuildingBuilder {
               const wz = p1.z + dz * t;
 
               const angle = Math.atan2(dz, dx);
-              const winGeo = new THREE.BoxGeometry(2.4, 1.8, 0.4);
-              const winMat = new THREE.MeshStandardMaterial({
-                color: palette.windowColor,
-                roughness: 0.1,
-                metalness: 0.9,
-                emissive: isNight ? palette.nightWindow : 0x000000,
-                emissiveIntensity: isNight ? 0.8 : 0.0,
-              });
-              const winMesh = new THREE.Mesh(winGeo, winMat);
+              const winMesh = new THREE.Mesh(SHARED_WINDOW_BOX_GEO, winMat);
               winMesh.position.set(wx, winY, wz);
               winMesh.rotation.y = -angle;
               rootGroup.add(winMesh);
