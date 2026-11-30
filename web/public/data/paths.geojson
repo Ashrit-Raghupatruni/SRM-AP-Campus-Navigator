@@ -784,7 +784,7 @@
             16.4618701
           ],
           [
-            80.505796,
+            80.5060948,
             16.4618701
           ]
         ]
@@ -1130,27 +1130,25 @@
       "type": "Feature",
       "properties": {
         "id": "custom_path_cv_to_nab",
-        "name": "CV Raman to NAB Walkway",
+        "name": "CV Raman to NAB Walkway (Internal Corridor)",
         "highway": "footway",
-        "surface": "paved"
+        "surface": "paved",
+        "covered": "yes",
+        "description": "Internal atrium walkway & covered skybridge corridor connecting CV Raman Block to NAB 1st Arc"
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
           [
-            80.505796,
-            16.4618701
+            80.5055973,
+            16.461924
           ],
           [
-            80.505796,
-            16.4616114
+            80.5055973,
+            16.4617714
           ],
           [
-            80.5056679,
-            16.4616114
-          ],
-          [
-            80.5056679,
+            80.5055973,
             16.4615468
           ]
         ]
