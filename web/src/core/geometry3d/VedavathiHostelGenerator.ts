@@ -6,12 +6,12 @@ import { latLngToLocal } from '../geo';
  * Procedural 3D Architectural Reconstruction for Vedavathi Boys' Hostel (srmap_bldg_14).
  * Built DIRECTLY from the exact verified 2D GeoJSON polygon footprint to match 2D map:
  * - Real 15-story residential mid-rise
- * - Height: 46.5m (roof parapet: 47.4m, headhouse: 49.5m)
+ * - Height: 46.5m (roof parapet: 47.4m)
  * - Exact polygon boundary, courtyard recess, and orientation matching 2D map
  * - Authentic Indian Terracotta Ochre (#966A55) walls with crisp white floor slab eyebrows (#F8FAFC)
  * - Ground floor double-height pilotis and colonnade
  * - 360-degree punched dormitory bedroom window matrices across all exterior faces with night window glow
- * - Rooftop elevator headhouse and gravel terrace deck
+ * - Rooftop parapet terrace deck
  */
 export class VedavathiHostelGenerator {
   static generate(feature: any, isNight: boolean): ArchitecturalMeshResult {
@@ -289,14 +289,6 @@ export class VedavathiHostelGenerator {
       group.add(winInstanced);
       windows.push({ mesh: winInstanced, nightColor: COLOR_NIGHT_WINDOW, dayColor: COLOR_WINDOW_GLASS });
     }
-
-    // 3. Rooftop Elevator Headhouse & Service Tower
-    const headW = Math.min((maxX - minX) * 0.25, 12.0);
-    const headD = Math.min((maxZ - minZ) * 0.25, 10.0);
-    const headhouseGeo = new THREE.BoxGeometry(headW, 3.5, headD);
-    const headhouse = new THREE.Mesh(headhouseGeo, wallMat);
-    headhouse.position.set(centerX, totalHeight + 1.75, centerZ);
-    group.add(headhouse);
 
     const bldgName = feature.properties?.name || "Vedavathi Boys' Hostel";
     group.userData = { name: bldgName, feature, floors: 15 };
