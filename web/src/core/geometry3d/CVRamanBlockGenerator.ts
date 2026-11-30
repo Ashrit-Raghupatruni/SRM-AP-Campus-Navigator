@@ -259,13 +259,13 @@ export class CVRamanBlockGenerator {
     // =========================================================================
     // Faceted 2D shape in XZ plane matching top-view satellite photograph
     const arcShape = new THREE.Shape();
-    arcShape.moveTo(MAIN_MAX_X, -NORTH_Z);
-    arcShape.lineTo(-114.09, -NORTH_Z);
-    arcShape.lineTo(-87.73, -231.74);
-    arcShape.lineTo(-83.82, -244.88);
-    arcShape.lineTo(-83.82, -256.33);
-    arcShape.lineTo(-89.36, -266.10);
-    arcShape.lineTo(MAIN_MAX_X, -MAIN_SOUTH_Z);
+    arcShape.moveTo(MAIN_MAX_X, NORTH_Z);
+    arcShape.lineTo(-114.09, NORTH_Z);
+    arcShape.lineTo(-87.73, 231.74);
+    arcShape.lineTo(-83.82, 244.88);
+    arcShape.lineTo(-83.82, 256.33);
+    arcShape.lineTo(-89.36, 266.10);
+    arcShape.lineTo(MAIN_MAX_X, MAIN_SOUTH_Z);
     arcShape.closePath();
 
     const arcGeo = new THREE.ExtrudeGeometry(arcShape, {
