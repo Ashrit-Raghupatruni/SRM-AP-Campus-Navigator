@@ -1319,6 +1319,31 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "id": "srmap_gate_3",
+      "properties": {
+        "@id": "srmap_gate_3",
+        "name": "Gate 3 (East Academic Entrance)",
+        "building": "yes",
+        "building:levels": 1,
+        "category": "Gate",
+        "office": "security",
+        "description": "Official East Academic Entrance with Security Guardhouse and SRM University-AP Billboard Signboard facing Homi J. Bhabha Block"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.5085948, 16.4644275],
+            [80.5085948, 16.4643764],
+            [80.5086513, 16.4643672],
+            [80.5086526, 16.4644318],
+            [80.5085948, 16.4644275]
+          ]
+        ]
+      }
     }
   ]
 }

@@ -1187,6 +1187,26 @@
           ]
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "id": "gate3_academic_driveway",
+      "properties": {
+        "@id": "gate3_academic_driveway",
+        "highway": "service",
+        "foot": "yes",
+        "name": "Gate 3 Academic Entrance Driveway",
+        "surface": "paving_stones"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [80.5088441, 16.4642449],
+          [80.5086200, 16.4644000],
+          [80.5085270, 16.4644853],
+          [80.5082500, 16.4644853]
+        ]
+      }
     }
   ]
 }

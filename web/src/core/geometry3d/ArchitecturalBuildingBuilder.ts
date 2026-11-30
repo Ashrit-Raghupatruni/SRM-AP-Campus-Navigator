@@ -7,6 +7,7 @@ import { VedavathiHostelGenerator } from './VedavathiHostelGenerator';
 import { AnnapurnaMessGenerator } from './AnnapurnaMessGenerator';
 import { AcademicComplexCanopyGenerator } from './AcademicComplexCanopyGenerator';
 import { Gate1EntranceGenerator } from './Gate1EntranceGenerator';
+import { Gate3EntranceGenerator } from './Gate3EntranceGenerator';
 import { ModularHostelGenerator } from './ModularHostelGenerator';
 import { AcademicPavilionGenerator } from './AcademicPavilionGenerator';
 import { NABBlockGenerator } from './NABBlockGenerator';
@@ -57,7 +58,26 @@ export class ArchitecturalBuildingBuilder {
       feature: null,
     });
 
-    // 3. Process All Polygons in buildings.geojson
+    // 3. Build Landmark Monument: Gate 3 (East Academic Entrance)
+    const gate3 = Gate3EntranceGenerator.generate(facilitiesGeoJSON, isNight);
+    rootGroup.add(gate3.group);
+    windows.push(...gate3.windows);
+    gate3.group.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.userData = { name: gate3.name, feature: null, floors: gate3.floors };
+        buildingMeshes.push(child);
+      }
+    });
+    labels.push({
+      id: 'gate_3',
+      name: gate3.name,
+      category: gate3.category,
+      color: gate3.color,
+      pos: gate3.labelPos,
+      feature: null,
+    });
+
+    // 4. Process All Polygons in buildings.geojson
     buildingsGeoJSON.features.forEach((feature: any, idx: number) => {
       const geom = feature.geometry;
       if (!geom || geom.type !== 'Polygon') return;
@@ -97,6 +117,8 @@ export class ArchitecturalBuildingBuilder {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'homi_bhabha');
       } else if (lower.includes('office')) {
         result = AcademicPavilionGenerator.generate(feature, isNight, 'office');
+      } else if (lower.includes('gate 3') || lower.includes('gate - 3')) {
+        return; // Dedicated procedural Gate3EntranceGenerator already instantiated
       }
 
       if (result) {

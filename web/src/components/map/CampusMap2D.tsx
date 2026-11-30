@@ -479,6 +479,42 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           }
         }
 
+        // 2c. Gate 3 (East Academic Entrance) on East Perimeter Rd facing Homi Bhabha
+        {
+          const gCenter = worldToScreen(185.5, -36.3, w, h, cam);
+          const gW = Math.max(10, 16.0 * cam.scale);
+          const gD = Math.max(6, 12.0 * cam.scale);
+          ctx.save();
+          ctx.translate(gCenter.x, gCenter.y);
+          ctx.rotate(-cam.rotation);
+          // Interlocking paver driveway
+          ctx.fillStyle = night ? '#78350f' : '#d4a373';
+          ctx.fillRect(-gW / 2, -gD / 2, gW, gD);
+          // Security booth
+          ctx.fillStyle = night ? '#334155' : '#f8fafc';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(gW / 4 - 2, -gD / 2 - 3, 8, 7);
+          ctx.strokeRect(gW / 4 - 2, -gD / 2 - 3, 8, 7);
+          // Gate boundary line
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(gW / 2, -gD / 2);
+          ctx.lineTo(gW / 2, gD / 2);
+          ctx.stroke();
+          ctx.restore();
+
+          if (showLabelsRef.current) {
+            ctx.save();
+            ctx.font = `700 ${Math.max(9, Math.min(13, 10.5 * cam.scale))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = night ? '#6ee7b7' : '#065f46';
+            ctx.fillText('⛩ Gate 3 (East Academic Entrance)', gCenter.x, gCenter.y - gD / 2 - 8);
+            ctx.restore();
+          }
+        }
+
         // 3. Sports Facilities (pale green / terracotta track / blue courts)
         for (const sp of sportsLocalRef.current) {
           const sportType = String(sp.feature?.properties?.sport || '').toLowerCase();
