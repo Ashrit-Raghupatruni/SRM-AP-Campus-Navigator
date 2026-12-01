@@ -161,7 +161,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 sm:pt-16">
       <div className="bg-[#0b1324] border border-slate-700/80 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-100">
         {/* Search Input Bar */}
-        <div className="p-4 border-b border-slate-800 flex items-center gap-3">
+        <div className="p-4 border-b border-slate-800 flex items-center gap-3 shrink-0">
           <Search className="w-5 h-5 text-amber-400" />
           <input
             type="text"
@@ -185,7 +185,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         </div>
 
         {/* Category Filter Pills (Faculty, Labs, Equipment — No Classrooms) */}
-        <div className="px-4 py-2.5 bg-slate-950/50 border-b border-slate-800 flex gap-2 overflow-x-auto">
+        <div className="px-4 py-2.5 bg-slate-950/50 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
           {(
             [
               { id: 'all', label: 'All Destinations' },
@@ -209,7 +209,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         </div>
 
         {/* Results List */}
-        <div className="overflow-y-auto flex-1 divide-y divide-slate-800/60 p-2.5">
+        <div className="overflow-y-auto flex-1 min-h-0 divide-y divide-slate-800/60 p-2.5">
           {recent.length > 0 && (
             <div className="mb-2 pb-2">
               <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">

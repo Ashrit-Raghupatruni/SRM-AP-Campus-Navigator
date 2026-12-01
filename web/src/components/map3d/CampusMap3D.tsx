@@ -596,6 +596,9 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     const animate = () => {
       if (!isTabVisible) return;
       animId = requestAnimationFrame(animate);
+      if (!mountRef.current || mountRef.current.clientWidth === 0 || mountRef.current.clientHeight === 0) {
+        return;
+      }
 
       // Animate realistic Indian National Flag cloth & wind sway
       flagUpdaterRef.current?.(performance.now() * 0.001);
@@ -739,14 +742,18 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       if (!mountRef.current) return;
       const w = mountRef.current.clientWidth;
       const h = mountRef.current.clientHeight;
+      if (w === 0 || h === 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(mountRef.current);
 
     return () => {
       cancelAnimationFrame(animId);
+      resizeObserver?.disconnect();
       dom.removeEventListener('mousedown', onMouseDown);
       dom.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('mousemove', onMouseMove);

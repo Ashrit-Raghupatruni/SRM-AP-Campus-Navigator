@@ -412,7 +412,7 @@ export default function App() {
     <div className="relative w-screen h-screen overflow-hidden font-sans select-none bg-[#040810] text-slate-100">
       {/* 2D or 3D Map Viewport */}
       <div className="absolute inset-0">
-        {viewMode === '3D' ? (
+        <div className={viewMode === '3D' ? 'w-full h-full' : 'hidden'}>
           <Suspense fallback={<CampusEngineLoading status={loadingStatus} />}>
             <LazyCampusMap3D
               ref={map3DRef}
@@ -431,7 +431,8 @@ export default function App() {
               onLabelsUpdate={setCampusLabels}
             />
           </Suspense>
-        ) : (
+        </div>
+        {viewMode === '2D' && (
           <CampusMap2D
             ref={map2DRef}
             buildingsGeoJSON={buildingsData}
