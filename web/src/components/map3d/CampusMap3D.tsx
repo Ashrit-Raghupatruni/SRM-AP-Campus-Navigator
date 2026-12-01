@@ -1166,26 +1166,84 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     }
   }, [sportsGeoJSON]);
 
-  // Active navigation route ribbon + Live User GPS Arrow in 3D
+  // Active navigation route ribbon (3D glowing TubeGeometry + chevrons + destination beacon) + Live User GPS Arrow
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
 
-    let routeLine: THREE.Line | null = null;
+    let routeGroup: THREE.Group | null = null;
     if (activeRoute && activeRoute.coordinates.length > 1) {
+      routeGroup = new THREE.Group();
       const points: THREE.Vector3[] = [];
       if (currentUserLocation) {
         const uLoc = latLngToLocal(currentUserLocation.lat, currentUserLocation.lng);
-        points.push(new THREE.Vector3(uLoc.x, 1.2, uLoc.z));
+        points.push(new THREE.Vector3(uLoc.x, 1.35, uLoc.z));
       }
       for (const [lat, lng] of activeRoute.coordinates) {
         const local = latLngToLocal(lat, lng);
-        points.push(new THREE.Vector3(local.x, 1.2, local.z));
+        points.push(new THREE.Vector3(local.x, 1.35, local.z));
       }
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-      const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 6 });
-      routeLine = new THREE.Line(lineGeo, lineMat);
-      scene.add(routeLine);
+
+      // Deduplicate consecutive identical points so CatmullRomCurve3 never produces NaN tangents
+      const cleanPoints: THREE.Vector3[] = [];
+      for (const pt of points) {
+        if (cleanPoints.length === 0 || cleanPoints[cleanPoints.length - 1].distanceTo(pt) > 0.2) {
+          cleanPoints.push(pt);
+        }
+      }
+
+      if (cleanPoints.length >= 2) {
+        const curve = new THREE.CatmullRomCurve3(cleanPoints, false, 'catmullrom', 0.15);
+        const tubularSegments = Math.max(24, cleanPoints.length * 6);
+        const tubeGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.75, 8, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.9,
+          roughness: 0.25,
+          metalness: 0.1,
+        });
+        routeGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+        // Outer soft glow halo tube
+        const haloGeo = new THREE.TubeGeometry(curve, tubularSegments, 1.35, 8, false);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.28,
+        });
+        routeGroup.add(new THREE.Mesh(haloGeo, haloMat));
+
+        // Spaced 3D directional chevron cones along the route
+        const totalLen = curve.getLength();
+        const stepDist = 14;
+        const chevronGeo = new THREE.ConeGeometry(0.95, 2.2, 4);
+        chevronGeo.rotateX(Math.PI / 2);
+        const chevronMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (let d = 8; d < totalLen - 6; d += stepDist) {
+          const u = d / totalLen;
+          const pos = curve.getPointAt(u);
+          const tangent = curve.getTangentAt(u);
+          const chevron = new THREE.Mesh(chevronGeo, chevronMat);
+          chevron.position.set(pos.x, pos.y + 0.95, pos.z);
+          chevron.lookAt(pos.x + tangent.x, pos.y + 0.95, pos.z + tangent.z);
+          routeGroup.add(chevron);
+        }
+
+        // Destination Beacon Pin
+        const destPt = cleanPoints[cleanPoints.length - 1];
+        const pinMat = new THREE.MeshStandardMaterial({
+          color: 0xe11d48,
+          emissive: 0xf43f5e,
+          emissiveIntensity: 0.7,
+        });
+        const pinHead = new THREE.Mesh(new THREE.SphereGeometry(1.8, 16, 16), pinMat);
+        pinHead.position.set(destPt.x, 7.5, destPt.z);
+        const pinStem = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 6.5, 8), pinMat);
+        pinStem.position.set(destPt.x, 4.2, destPt.z);
+        routeGroup.add(pinHead, pinStem);
+      }
+      scene.add(routeGroup);
     }
 
     let userGroup: THREE.Group | null = null;
@@ -1231,7 +1289,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     }
 
     return () => {
-      if (routeLine && scene) scene.remove(routeLine);
+      if (routeGroup && scene) scene.remove(routeGroup);
       if (userGroup && scene) scene.remove(userGroup);
     };
   }, [activeRoute, currentUserLocation]);

@@ -412,7 +412,7 @@ export default function App() {
   ];
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden font-sans select-none bg-[#040810] text-slate-100">
+    <div className="relative w-screen h-screen overflow-hidden touch-none overscroll-none font-sans select-none bg-[#040810] text-slate-100">
       {/* 2D or 3D Map Viewport */}
       <div className="absolute inset-0">
         <div className={viewMode === '3D' ? 'w-full h-full' : 'hidden'}>
@@ -849,6 +849,42 @@ export default function App() {
           </button>
         )}
 
+        {/* My Live GPS Location Button (between Walk and Recenter) */}
+        <button
+          onClick={() => {
+            if (currentUserLocation) {
+              if (viewMode === '3D') map3DRef.current?.focusUserLocation();
+              else map2DRef.current?.focusUserLocation();
+            } else if (navigator.geolocation) {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  const loc = {
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                    accuracyMeters: pos.coords.accuracy,
+                    heading: pos.coords.heading,
+                    timestamp: pos.timestamp || Date.now(),
+                  };
+                  setCurrentUserLocation(loc);
+                  setTimeout(() => {
+                    if (viewMode === '3D') map3DRef.current?.focusUserLocation();
+                    else map2DRef.current?.focusUserLocation();
+                  }, 100);
+                },
+                () => alert('Please allow location access in your browser to show your live GPS position.')
+              );
+            }
+          }}
+          className={`p-2.5 rounded-2xl backdrop-blur-xl border transition-all shadow-2xl cursor-pointer ${
+            currentUserLocation
+              ? 'bg-sky-500/20 border-sky-400 text-sky-300'
+              : 'bg-[#0b1324]/90 border-slate-700/60 hover:border-sky-400 text-slate-200'
+          }`}
+          title="My Live GPS Location"
+        >
+          <Crosshair className="w-4 h-4" />
+        </button>
+
         {/* Recenter Campus Origin Button */}
         <button
           onClick={() => {
@@ -988,6 +1024,17 @@ export default function App() {
         onAddLocation={(item) => {
           setPinnedCoords(null);
           setContributionTarget(item);
+        }}
+        onAddNewDestination={() => {
+          setPinnedCoords(null);
+          setContributionTarget({
+            id: `new_${Date.now()}`,
+            category: searchCategory === 'all' ? 'faculty' : searchCategory,
+            title: 'New Campus Destination',
+            subtitle: '',
+            block: 'Location unavailable',
+            status: 'pending',
+          });
         }}
       />
 

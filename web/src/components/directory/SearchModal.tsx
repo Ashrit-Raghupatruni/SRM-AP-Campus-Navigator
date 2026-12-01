@@ -23,6 +23,7 @@ interface SearchModalProps {
   onSearch: (query: string, category: SearchCategory) => SearchResultItem[];
   onNavigateTo: (item: SearchResultItem) => void;
   onAddLocation: (item: SearchResultItem) => void;
+  onAddNewDestination?: () => void;
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
@@ -32,6 +33,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   onSearch,
   onNavigateTo,
   onAddLocation,
+  onAddNewDestination,
 }) => {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchCategory>(initialCategory);
@@ -174,6 +176,19 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           {query && (
             <button onClick={() => setQuery('')} className="p-1 text-slate-400 hover:text-slate-200">
               <X className="w-4 h-4" />
+            </button>
+          )}
+          {onAddNewDestination && (
+            <button
+              onClick={() => {
+                onClose();
+                onAddNewDestination();
+              }}
+              className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 cursor-pointer whitespace-nowrap"
+              title="Add a new Faculty, Lab, or Equipment to the database"
+            >
+              <MapPinPlus className="w-3.5 h-3.5" />
+              <span>+ Add New</span>
             </button>
           )}
           <button

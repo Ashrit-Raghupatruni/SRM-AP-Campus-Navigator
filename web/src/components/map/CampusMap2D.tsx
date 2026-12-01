@@ -635,10 +635,7 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
         const route = activeRouteRef.current;
         const userLoc = currentUserLocationRef.current;
         if (route && route.coordinates && route.coordinates.length >= 2) {
-          const routeCoords: [number, number][] = userLoc
-            ? [[userLoc.lat, userLoc.lng], ...route.coordinates]
-            : route.coordinates;
-          const screenPts = routeCoords.map(([lat, lng]) => {
+          const screenPts = route.coordinates.map(([lat, lng]) => {
             const loc = latLngToLocal(lat, lng);
             return worldToScreen(loc.x, loc.z, w, h, cam);
           });
