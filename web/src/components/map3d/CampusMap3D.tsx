@@ -6,6 +6,7 @@ import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuild
 import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
 import { Gate1EntranceGenerator } from '../../core/geometry3d/Gate1EntranceGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
+import { UserLocation } from '../../core/geolocation';
 export type { CampusLabel };
 
 import { getBuildingFloors, getBuildingPalette, BUILDING_FLOOR_COUNTS } from '../../core/geometry3d/BuildingSpecs';
@@ -13,6 +14,7 @@ export { getBuildingFloors, getBuildingPalette, BUILDING_FLOOR_COUNTS };
 
 export interface CampusMap3DHandle {
   setWalkControl: (dir: 'front' | 'back' | 'left' | 'right', active: boolean) => void;
+  focusUserLocation: () => void;
 }
 
 interface CampusMap3DProps {
@@ -27,6 +29,7 @@ interface CampusMap3DProps {
   isWalkMode: boolean;
   walkPov: '1st' | '3rd';
   isAngleLocked: boolean;
+  currentUserLocation?: UserLocation | null;
   onSelectBuilding: (name: string, feature: any) => void;
   onLabelsUpdate?: (labels: CampusLabel[]) => void;
 }
@@ -98,6 +101,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       isWalkMode,
       walkPov,
       isAngleLocked,
+      currentUserLocation = null,
       onSelectBuilding,
       onLabelsUpdate,
     },
@@ -161,6 +165,13 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   useImperativeHandle(ref, () => ({
     setWalkControl: (dir, active) => {
       virtualWalkControlsRef.current[dir] = active;
+    },
+    focusUserLocation: () => {
+      if (!currentUserLocation) return;
+      const loc = latLngToLocal(currentUserLocation.lat, currentUserLocation.lng);
+      panOffsetRef.current.x = loc.x;
+      panOffsetRef.current.z = loc.z;
+      aerialAngleRef.current.radius = Math.min(aerialAngleRef.current.radius, 120);
     },
   }));
 
@@ -569,6 +580,120 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     window.addEventListener('mouseup', onMouseUp);
     dom.addEventListener('wheel', onWheel);
 
+    // Touch controls for Mobile (1-finger orbit/tap, 2-finger pinch-zoom & pan)
+    let touchMode: 'none' | 'orbit' | 'pinch' = 'none';
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let prevTouchX = 0;
+    let prevTouchY = 0;
+    let prevPinchDist = 0;
+    let prevPinchMidX = 0;
+    let prevPinchMidY = 0;
+    let touchStartTime = 0;
+
+    const getPinchInfo = (t1: Touch, t2: Touch) => ({
+      dist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY),
+      midX: (t1.clientX + t2.clientX) / 2,
+      midY: (t1.clientY + t2.clientY) / 2,
+    });
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        touchMode = 'orbit';
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        prevTouchX = t.clientX;
+        prevTouchY = t.clientY;
+        touchStartTime = performance.now();
+      } else if (e.touches.length === 2) {
+        touchMode = 'pinch';
+        const info = getPinchInfo(e.touches[0], e.touches[1]);
+        prevPinchDist = info.dist;
+        prevPinchMidX = info.midX;
+        prevPinchMidY = info.midY;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchMode === 'none') return;
+      e.preventDefault();
+      if (touchMode === 'orbit' && e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - prevTouchX;
+        const dy = t.clientY - prevTouchY;
+        prevTouchX = t.clientX;
+        prevTouchY = t.clientY;
+
+        if (isWalkModeRef.current) {
+          walkHeadingRef.current -= dx * 0.006;
+          walkPitchRef.current = Math.max(-0.5, Math.min(0.6, walkPitchRef.current - dy * 0.005));
+        } else {
+          aerialAngleRef.current.theta -= dx * 0.007;
+          if (!isAngleLockedRef.current) {
+            aerialAngleRef.current.phi = Math.max(
+              0.2,
+              Math.min(Math.PI / 2 - 0.05, aerialAngleRef.current.phi - dy * 0.007)
+            );
+          }
+        }
+      } else if (touchMode === 'pinch' && e.touches.length === 2 && !isWalkModeRef.current) {
+        const info = getPinchInfo(e.touches[0], e.touches[1]);
+        // Pinch zoom
+        if (prevPinchDist > 10) {
+          const scale = prevPinchDist / Math.max(10, info.dist);
+          aerialAngleRef.current.radius = Math.max(
+            25,
+            Math.min(750, aerialAngleRef.current.radius * scale)
+          );
+        }
+        // 2-finger pan
+        const dx = info.midX - prevPinchMidX;
+        const dy = info.midY - prevPinchMidY;
+        const panSpeed = aerialAngleRef.current.radius * 0.0022;
+        const theta = aerialAngleRef.current.theta;
+        const forwardX = -Math.sin(theta);
+        const forwardZ = -Math.cos(theta);
+        const rightX = Math.cos(theta);
+        const rightZ = -Math.sin(theta);
+        panOffsetRef.current.x -= (rightX * dx + forwardX * dy) * panSpeed;
+        panOffsetRef.current.z -= (rightZ * dx + forwardZ * dy) * panSpeed;
+
+        prevPinchDist = info.dist;
+        prevPinchMidX = info.midX;
+        prevPinchMidY = info.midY;
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchMode === 'orbit' && e.touches.length === 0) {
+        const dt = performance.now() - touchStartTime;
+        const dist = Math.hypot(prevTouchX - touchStartX, prevTouchY - touchStartY);
+        if (dt < 280 && dist < 10 && mountRef.current && cameraRef.current) {
+          const rect = mountRef.current.getBoundingClientRect();
+          mousePosRef.current.x = ((prevTouchX - rect.left) / rect.width) * 2 - 1;
+          mousePosRef.current.y = -((prevTouchY - rect.top) / rect.height) * 2 + 1;
+          raycasterRef.current.setFromCamera(mousePosRef.current, cameraRef.current);
+          const hits = raycasterRef.current.intersectObjects(buildingMeshesRef.current);
+          if (hits.length > 0) {
+            const { name, feature } = hits[0].object.userData;
+            if (name) onSelectBuilding(name, feature);
+          }
+        }
+      }
+      if (e.touches.length === 0) {
+        touchMode = 'none';
+      } else if (e.touches.length === 1) {
+        touchMode = 'orbit';
+        prevTouchX = e.touches[0].clientX;
+        prevTouchY = e.touches[0].clientY;
+      }
+    };
+
+    dom.addEventListener('touchstart', onTouchStart, { passive: false });
+    dom.addEventListener('touchmove', onTouchMove, { passive: false });
+    dom.addEventListener('touchend', onTouchEnd);
+
     // Keyboard controls in Walk mode (W/S or Up/Down to move strictly along paths)
     const onKeyDown = (e: KeyboardEvent) => {
       keysPressedRef.current[e.key.toLowerCase()] = true;
@@ -759,6 +884,9 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       dom.removeEventListener('wheel', onWheel);
+      dom.removeEventListener('touchstart', onTouchStart);
+      dom.removeEventListener('touchmove', onTouchMove);
+      dom.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', handleResize);
@@ -1038,7 +1166,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     }
   }, [sportsGeoJSON]);
 
-  // Active navigation route ribbon in 3D
+  // Active navigation route ribbon + Live User GPS Arrow in 3D
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -1046,6 +1174,10 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     let routeLine: THREE.Line | null = null;
     if (activeRoute && activeRoute.coordinates.length > 1) {
       const points: THREE.Vector3[] = [];
+      if (currentUserLocation) {
+        const uLoc = latLngToLocal(currentUserLocation.lat, currentUserLocation.lng);
+        points.push(new THREE.Vector3(uLoc.x, 1.2, uLoc.z));
+      }
       for (const [lat, lng] of activeRoute.coordinates) {
         const local = latLngToLocal(lat, lng);
         points.push(new THREE.Vector3(local.x, 1.2, local.z));
@@ -1056,14 +1188,57 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       scene.add(routeLine);
     }
 
+    let userGroup: THREE.Group | null = null;
+    if (currentUserLocation) {
+      const uLoc = latLngToLocal(currentUserLocation.lat, currentUserLocation.lng);
+      userGroup = new THREE.Group();
+      userGroup.position.set(uLoc.x, 0.35, uLoc.z);
+
+      // Glowing accuracy halo ring
+      const ringGeo = new THREE.RingGeometry(1.8, 3.2, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+      });
+      userGroup.add(new THREE.Mesh(ringGeo, ringMat));
+
+      // Raised 3D directional arrow cone
+      const coneGeo = new THREE.ConeGeometry(1.4, 3.6, 4);
+      coneGeo.rotateX(Math.PI / 2);
+      const coneMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+      });
+      const arrowMesh = new THREE.Mesh(coneGeo, coneMat);
+      arrowMesh.position.y = 1.4;
+
+      // Orient arrow by GPS heading or toward next route point
+      let yaw = 0;
+      if (typeof currentUserLocation.heading === 'number' && !Number.isNaN(currentUserLocation.heading)) {
+        yaw = (-currentUserLocation.heading * Math.PI) / 180;
+      } else if (activeRoute && activeRoute.coordinates.length >= 1) {
+        const nextLoc = latLngToLocal(activeRoute.coordinates[0][0], activeRoute.coordinates[0][1]);
+        yaw = Math.atan2(nextLoc.x - uLoc.x, nextLoc.z - uLoc.z);
+      }
+      arrowMesh.rotation.y = yaw;
+      userGroup.add(arrowMesh);
+      scene.add(userGroup);
+    }
+
     return () => {
       if (routeLine && scene) scene.remove(routeLine);
+      if (userGroup && scene) scene.remove(userGroup);
     };
-  }, [activeRoute]);
+  }, [activeRoute, currentUserLocation]);
 
     return (
       <div className="w-full h-full relative overflow-hidden select-none">
-        <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+        <div ref={mountRef} className="w-full h-full touch-none cursor-grab active:cursor-grabbing" />
       </div>
     );
   }

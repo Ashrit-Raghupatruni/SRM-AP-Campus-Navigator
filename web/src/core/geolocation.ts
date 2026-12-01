@@ -4,6 +4,7 @@ export interface UserLocation {
   lat: number;
   lng: number;
   accuracyMeters: number;
+  heading?: number | null;
   timestamp: number;
   isSimulated?: boolean;
   label?: string;

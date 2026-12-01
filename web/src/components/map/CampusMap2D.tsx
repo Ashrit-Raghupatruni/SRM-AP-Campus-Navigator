@@ -8,11 +8,13 @@ import {
 } from '../../core/campusTheme';
 import { SearchResultItem } from '../../core/search';
 import { RouteResult } from '../../types/campus';
+import { UserLocation } from '../../core/geolocation';
 
 export interface CampusMap2DHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   recenter: () => void;
+  focusUserLocation: () => void;
   toggleRotation: () => void;
   fitRoute: (route: RouteResult) => void;
 }
@@ -31,6 +33,7 @@ interface CampusMap2DProps {
   selectedBuildingName?: string | null;
   showLabels?: boolean;
   verifiedDestinations?: SearchResultItem[];
+  currentUserLocation?: UserLocation | null;
   onSelectBuilding: (name: string, feature: any) => void;
   onSelectRoom: (room: any) => void;
   onMapClick?: (lat: number, lng: number) => void;
@@ -75,6 +78,7 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
       selectedBuildingName,
       showLabels = true,
       verifiedDestinations = [],
+      currentUserLocation = null,
       onSelectBuilding,
       onMapClick,
       onRotationChange,
@@ -110,6 +114,8 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
     selectedNameRef.current = selectedBuildingName;
     const verifiedDestsRef = useRef(verifiedDestinations);
     verifiedDestsRef.current = verifiedDestinations;
+    const currentUserLocationRef = useRef(currentUserLocation);
+    currentUserLocationRef.current = currentUserLocation;
     const onSelectBuildingRef = useRef(onSelectBuilding);
     onSelectBuildingRef.current = onSelectBuilding;
     const onMapClickRef = useRef(onMapClick);
@@ -180,6 +186,14 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
         } else {
           computeFitCampusCamera(targetCamRef.current.rotation !== 0);
         }
+      },
+      focusUserLocation: () => {
+        const u = currentUserLocationRef.current;
+        if (!u) return;
+        const loc = latLngToLocal(u.lat, u.lng);
+        targetCamRef.current.x = loc.x;
+        targetCamRef.current.z = loc.z;
+        targetCamRef.current.scale = Math.max(targetCamRef.current.scale, 2.2);
       },
       toggleRotation: () => {
         const nextRot = Math.abs(targetCamRef.current.rotation) < 0.1 ? -Math.PI / 2 : 0;
@@ -619,8 +633,12 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
 
         // 7. Active Navigation Route (Bright blue with soft glow + directional arrows)
         const route = activeRouteRef.current;
+        const userLoc = currentUserLocationRef.current;
         if (route && route.coordinates && route.coordinates.length >= 2) {
-          const screenPts = route.coordinates.map(([lat, lng]) => {
+          const routeCoords: [number, number][] = userLoc
+            ? [[userLoc.lat, userLoc.lng], ...route.coordinates]
+            : route.coordinates;
+          const screenPts = routeCoords.map(([lat, lng]) => {
             const loc = latLngToLocal(lat, lng);
             return worldToScreen(loc.x, loc.z, w, h, cam);
           });
@@ -705,6 +723,48 @@ export const CampusMap2D = forwardRef<CampusMap2DHandle, CampusMap2DProps>(
           ctx.arc(0, -14, 4, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
+          ctx.restore();
+        }
+
+        // 7.5. Live User GPS Location & Directional Arrow
+        if (userLoc) {
+          const uWorld = latLngToLocal(userLoc.lat, userLoc.lng);
+          const uScreen = worldToScreen(uWorld.x, uWorld.z, w, h, cam);
+          const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.25;
+
+          // Pulsing accuracy halo
+          ctx.beginPath();
+          ctx.arc(uScreen.x, uScreen.y, 16 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.fill();
+
+          // Compute arrow angle: use GPS heading if available, else point toward next route waypoint
+          let arrowAngle = -Math.PI / 2;
+          if (typeof userLoc.heading === 'number' && !Number.isNaN(userLoc.heading)) {
+            arrowAngle = ((userLoc.heading - 90) * Math.PI) / 180 + cam.rotation;
+          } else if (route && route.coordinates && route.coordinates.length >= 1) {
+            const nextWorld = latLngToLocal(route.coordinates[0][0], route.coordinates[0][1]);
+            const nextScreen = worldToScreen(nextWorld.x, nextWorld.z, w, h, cam);
+            if (Math.hypot(nextScreen.x - uScreen.x, nextScreen.y - uScreen.y) > 4) {
+              arrowAngle = Math.atan2(nextScreen.y - uScreen.y, nextScreen.x - uScreen.x);
+            }
+          }
+
+          // Directional Navigation Arrow
+          ctx.save();
+          ctx.translate(uScreen.x, uScreen.y);
+          ctx.rotate(arrowAngle);
+          ctx.beginPath();
+          ctx.moveTo(13, 0);
+          ctx.lineTo(-8, -8);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(-8, 8);
+          ctx.closePath();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
           ctx.restore();
         }
 

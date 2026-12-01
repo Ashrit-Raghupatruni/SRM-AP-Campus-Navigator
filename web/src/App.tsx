@@ -23,6 +23,8 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  SlidersHorizontal,
+  ChevronDown,
 } from 'lucide-react';
 import { CampusMap2D, CampusMap2DHandle } from './components/map/CampusMap2D';
 import type { CampusMap3DHandle } from './components/map3d/CampusMap3D';
@@ -75,6 +77,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedFloor, setSelectedFloor] = useState<number | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchCategory, setSearchCategory] = useState<SearchCategory>('all');
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [isAngleLocked, setIsAngleLocked] = useState(false);
@@ -427,6 +430,7 @@ export default function App() {
               isWalkMode={isWalkMode}
               walkPov={walkPov}
               isAngleLocked={isAngleLocked}
+              currentUserLocation={currentUserLocation}
               onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
               onLabelsUpdate={setCampusLabels}
             />
@@ -448,6 +452,7 @@ export default function App() {
             selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
             showLabels={showLabels}
             verifiedDestinations={searchIndex.items.filter((i) => i.status === 'verified')}
+            currentUserLocation={currentUserLocation}
             onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
             onSelectRoom={(room) => navigateToLocation(room.lat, room.lng, room.roomNo || room.room_number || room.roomId)}
             onRotationChange={setMap2DRotation}
@@ -530,14 +535,14 @@ export default function App() {
       </div>
 
       {/* Top Right Primary "Navigate to" Bar & Quick Categories */}
-      <div className="absolute top-4 right-4 z-40 flex flex-col items-end gap-2 pointer-events-auto">
-        <div className="flex items-center gap-2">
+      <div className="absolute top-3 right-3 md:top-4 md:right-4 z-40 flex flex-col items-end gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1.5 md:gap-2">
           <button
             onClick={() => {
               setSearchCategory('all');
               setIsSearchOpen(true);
             }}
-            className="flex items-center gap-3 bg-[#0b1324]/95 backdrop-blur-xl border border-amber-500/40 hover:border-amber-400 rounded-2xl px-4 py-2.5 shadow-2xl text-slate-300 hover:text-white transition-all w-72 sm:w-80 group cursor-pointer"
+            className="hidden md:flex items-center gap-3 bg-[#0b1324]/95 backdrop-blur-xl border border-amber-500/40 hover:border-amber-400 rounded-2xl px-4 py-2.5 shadow-2xl text-slate-300 hover:text-white transition-all w-72 sm:w-80 group cursor-pointer"
           >
             <Navigation className="w-4 h-4 text-amber-400" />
             <span className="text-xs font-semibold text-slate-300 truncate">
@@ -557,8 +562,57 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => {
+              if (currentUserLocation) {
+                if (viewMode === '3D') map3DRef.current?.focusUserLocation();
+                else map2DRef.current?.focusUserLocation();
+              } else if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => {
+                    const loc = {
+                      lat: pos.coords.latitude,
+                      lng: pos.coords.longitude,
+                      accuracyMeters: pos.coords.accuracy,
+                      heading: pos.coords.heading,
+                      timestamp: pos.timestamp || Date.now(),
+                    };
+                    setCurrentUserLocation(loc);
+                    setTimeout(() => {
+                      if (viewMode === '3D') map3DRef.current?.focusUserLocation();
+                      else map2DRef.current?.focusUserLocation();
+                    }, 100);
+                  },
+                  () => alert('Please allow location access in your browser to show your live GPS position.')
+                );
+              }
+            }}
+            className={`p-2.5 rounded-2xl backdrop-blur-xl border transition-all shadow-lg cursor-pointer ${
+              currentUserLocation
+                ? 'bg-sky-500/20 border-sky-400 text-sky-300'
+                : 'bg-[#0b1324]/90 border-slate-700/60 hover:border-sky-400 text-slate-300'
+            }`}
+            title="Center on My Live GPS Location"
+          >
+            <Crosshair className="w-4 h-4" />
+          </button>
+
+          {/* Mobile Dropdown Toggle for Filters & Quick Actions */}
+          <button
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            className={`md:hidden flex items-center gap-1 px-3 py-2.5 rounded-2xl backdrop-blur-xl border font-bold text-xs transition-all shadow-lg cursor-pointer ${
+              isMobileMenuOpen
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-[#0b1324]/90 border-slate-700/60 text-slate-200'
+            }`}
+            title="Menu & Filters"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMobileMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          <button
             onClick={() => setShowLabels((prev) => !prev)}
-            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-2xl backdrop-blur-xl border font-bold text-xs transition-all shadow-lg cursor-pointer ${
+            className={`hidden md:flex items-center gap-1.5 px-3 py-2.5 rounded-2xl backdrop-blur-xl border font-bold text-xs transition-all shadow-lg cursor-pointer ${
               showLabels
                 ? 'bg-[#0b1324]/90 border-slate-700/60 hover:border-amber-400 text-slate-200'
                 : 'bg-amber-500/20 border-amber-400 text-amber-300'
@@ -571,15 +625,94 @@ export default function App() {
 
           <button
             onClick={() => setIsAdminReviewOpen(true)}
-            className="p-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-teal-400 text-teal-400 transition-all shadow-lg cursor-pointer"
+            className="hidden md:flex p-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-teal-400 text-teal-400 transition-all shadow-lg cursor-pointer"
             title="Admin Location Verification Queue"
           >
             <Shield className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Quick Destination Category Buttons */}
-        <div className="flex items-center gap-1.5">
+        {/* Mobile Collapsible Dropdown Panel */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden w-[calc(100vw-1.5rem)] max-w-sm bg-[#0b1324]/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-3 shadow-2xl flex flex-col gap-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => {
+                  setSearchCategory('faculty');
+                  setIsSearchOpen(true);
+                  setIsMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-emerald-300"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Faculty</span>
+              </button>
+              <button
+                onClick={() => {
+                  setSearchCategory('lab');
+                  setIsSearchOpen(true);
+                  setIsMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-indigo-300"
+              >
+                <Beaker className="w-3.5 h-3.5" />
+                <span>Labs</span>
+              </button>
+              <button
+                onClick={() => {
+                  setSearchCategory('equipment');
+                  setIsSearchOpen(true);
+                  setIsMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-amber-300"
+              >
+                <Cpu className="w-3.5 h-3.5" />
+                <span>Equipment</span>
+              </button>
+              <button
+                onClick={() => setShowLabels((prev) => !prev)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-slate-200"
+              >
+                {showLabels ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showLabels ? 'Hide Labels' : 'Show Labels'}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setIsAdminReviewOpen(true);
+                  setIsMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-teal-400"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Admin</span>
+              </button>
+            </div>
+            <div className="border-t border-slate-800 pt-2 flex flex-wrap gap-1.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat.name}
+                  onClick={() => {
+                    setActiveFilter(cat.name);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
+                    activeFilter === cat.name
+                      ? 'bg-amber-500 text-slate-950 border-amber-400'
+                      : 'bg-slate-800/70 text-slate-300 border-slate-700/60'
+                  }`}
+                >
+                  {cat.name !== 'All' && (
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
+                  )}
+                  <span>{cat.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Quick Destination Category Buttons (Desktop) */}
+        <div className="hidden md:flex items-center gap-1.5">
           <button
             onClick={() => {
               setSearchCategory('faculty');
@@ -613,8 +746,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* Top Category Filter Pills (IITK 3D Horizontal Category Bar) */}
-      <div className="absolute top-28 right-4 z-40 flex items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-1 pointer-events-auto scrollbar-none">
+      {/* Top Category Filter Pills (Desktop Horizontal Category Bar) */}
+      <div className="hidden md:flex absolute top-28 right-4 z-40 items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-1 pointer-events-auto scrollbar-none">
         {categories.map((cat) => (
           <button
             key={cat.name}
