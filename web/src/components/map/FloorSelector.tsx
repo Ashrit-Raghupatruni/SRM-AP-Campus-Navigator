@@ -10,7 +10,7 @@ interface FloorSelectorProps {
 export const FloorSelector: React.FC<FloorSelectorProps> = ({
   selectedFloor,
   onSelectFloor,
-  floors = [5, 4, 3, 2, 1, 0],
+  floors = [5, 4, 3, 2, 1],
 }) => {
   return (
     <div className="flex flex-col bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-lg p-1.5 gap-1">
@@ -39,7 +39,7 @@ export const FloorSelector: React.FC<FloorSelectorProps> = ({
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          {fl === 0 ? 'GF' : `L${fl}`}
+          {`L${fl}`}
         </button>
       ))}
     </div>

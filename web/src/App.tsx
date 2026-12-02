@@ -261,27 +261,9 @@ export default function App() {
           setIndexVersion((v) => v + 1);
         });
 
-        fetch('/data/srmap_faculty_directory_verified.json')
-          .then((r) => r.json())
-          .then((facRes) => {
-            if (!isMounted) return;
-            setFacultyData(facRes || []);
-            searchIndex.loadFaculty(facRes || []);
-            setIndexVersion((v) => v + 1);
-            setLoadingStatus((prev) => ({ ...prev, facultyDirectory: true }));
-          })
-          .catch((e) => console.warn('Faculty background load failed:', e));
-
-        fetch('/data/srmap_rooms_all.geojson')
-          .then((r) => r.json())
-          .then((rmRes) => {
-            if (!isMounted) return;
-            setRoomsData(rmRes);
-            searchIndex.loadRooms(rmRes);
-            setIndexVersion((v) => v + 1);
-            setLoadingStatus((prev) => ({ ...prev, roomDetails: true }));
-          })
-          .catch((e) => console.warn('Rooms background load failed:', e));
+        // Reset: skip static pre-seeded faculty/rooms JSON so users add fresh destinations
+        setFacultyData([]);
+        setLoadingStatus((prev) => ({ ...prev, facultyDirectory: true, roomDetails: true }));
       } catch (err) {
         console.error('Failed to load campus GIS assets:', err);
       }
@@ -805,7 +787,14 @@ export default function App() {
           </div>
 
           {selectedBuilding && (
-            <FloorSelector selectedFloor={selectedFloor} onSelectFloor={setSelectedFloor} />
+            <FloorSelector
+              selectedFloor={selectedFloor}
+              onSelectFloor={setSelectedFloor}
+              floors={Array.from(
+                { length: getBuildingFloors(selectedBuilding.name) },
+                (_, i) => getBuildingFloors(selectedBuilding.name) - i
+              )}
+            />
           )}
         </div>
       )}
