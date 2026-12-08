@@ -614,7 +614,7 @@ export class CVRamanBlockGenerator {
     // 8. PEDESTRIAN PROMENADE & BLACK-AND-WHITE CHECKERED CURBS
     //    Along the North base of CV Raman Block (matching real photograph)
     // =========================================================================
-    const promMinX = MAIN_MIN_X - 40.0;
+    const promMinX = MAIN_MIN_X - 24.0;
     const promMaxX = MAIN_MAX_X + 15.0;
     const promMinZ = NORTH_Z - 10.0;
     const promMaxZ = NORTH_Z - 0.5;

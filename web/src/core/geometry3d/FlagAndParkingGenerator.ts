@@ -157,6 +157,55 @@ export class FlagAndParkingGenerator {
 
     addWalkStrip(5.0, 435.0, -84.5, 350.0, 4.6);
     addWalkStrip(-82.0, 452.0, 5.5, 364.0, 3.2);
+    // Extended cross-paths connecting Flag Park to main perimeter walking areas
+    addWalkStrip(-104.0, 398.0, 4.0, 398.0, 3.2);
+    addWalkStrip(-104.0, 428.0, 4.0, 428.0, 3.2);
+
+    // Sloped concrete & grass seating berms flanking the Flag Park promenade
+    const bermMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    for (const side of [-1, 1]) {
+      const berm = new THREE.Mesh(new THREE.BoxGeometry(34.0, 1.4, 4.5), bermMat);
+      berm.position.set(-42.0 + side * 14.0, 0.7, 405.0 - side * 10.0);
+      berm.rotation.y = Math.PI / 4;
+      berm.rotation.z = side * 0.18;
+      berm.castShadow = true;
+      berm.receiveShadow = true;
+      group.add(berm);
+    }
+
+    // Opposite-facing triangular sitting areas in the center
+    const triSeatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+    for (const [tx, tz, rot] of [
+      [-36.0, 412.0, 0.4],
+      [-28.0, 398.0, Math.PI + 0.4],
+    ] as [number, number, number][]) {
+      const tri = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.75, 3), triSeatMat);
+      tri.position.set(tx, 0.42, tz);
+      tri.rotation.y = rot;
+      tri.castShadow = true;
+      group.add(tri);
+    }
+
+    // Tall black lamp posts with circular glowing ring heads along Flag Park promenade
+    const ringPoleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
+    const ringGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xfffbeb,
+      emissiveIntensity: isNight ? 1.5 : 0.4,
+    });
+    for (const [lx, lz] of [
+      [-18.0, 416.0],
+      [-32.0, 405.0],
+      [-48.0, 391.0],
+      [-60.0, 381.0],
+    ] as [number, number][]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 7.5, 8), ringPoleMat);
+      pole.position.set(lx, 3.75, lz);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.09, 8, 24), ringGlowMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(lx, 7.6, lz);
+      group.add(pole, ring);
+    }
 
     // Diamond/Octagonal Paved Nodes along the Flag Park axis
     for (const [nx, nz, r] of [
