@@ -5,6 +5,7 @@ import { ArchitecturalBuildingBuilder } from '../../core/geometry3d/Architectura
 import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuilder';
 import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
 import { Gate1EntranceGenerator } from '../../core/geometry3d/Gate1EntranceGenerator';
+import { CampusLandmarksGenerator } from '../../core/geometry3d/CampusLandmarksGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
 import { UserLocation } from '../../core/geolocation';
 export type { CampusLabel };
@@ -130,6 +131,8 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   const buildingRootGroupRef = useRef<THREE.Group | null>(null);
   const flagParkingGroupRef = useRef<THREE.Group | null>(null);
   const gate1GroupRef = useRef<THREE.Group | null>(null);
+  const landmarksGroupRef = useRef<THREE.Group | null>(null);
+  const landmarksUpdaterRef = useRef<((t: number) => void) | null>(null);
   const roadsGroupRef = useRef<THREE.Group | null>(null);
 
   // Orbit camera control state (Aerial Overview)
@@ -412,6 +415,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     if (buildingRootGroupRef.current) scene.add(buildingRootGroupRef.current);
     if (flagParkingGroupRef.current) scene.add(flagParkingGroupRef.current);
     if (gate1GroupRef.current) scene.add(gate1GroupRef.current);
+    if (landmarksGroupRef.current) scene.add(landmarksGroupRef.current);
     if (roadsGroupRef.current) scene.add(roadsGroupRef.current);
 
     // Mouse handlers for Orbit, Pan & 3D Click
@@ -725,8 +729,10 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
         return;
       }
 
-      // Animate realistic Indian National Flag cloth & wind sway
-      flagUpdaterRef.current?.(performance.now() * 0.001);
+      // Animate realistic Indian National Flag cloth & wind sway + swimming ducks
+      const tSec = performance.now() * 0.001;
+      flagUpdaterRef.current?.(tSec);
+      landmarksUpdaterRef.current?.(tSec);
 
       // Path-constrained walking movement (keyboard Arrows/WASD + on-screen Front/Back/Left/Right)
       if (isWalkModeRef.current) {
@@ -1049,11 +1055,20 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     scene.add(gate1Result.group);
     windowPanelsRef.current.push(...gate1Result.windows);
 
+    // Basketball Court, Roadside Median, Vedavathi Fountain & Ducks, Mess Lawn
+    if (landmarksGroupRef.current && scene) scene.remove(landmarksGroupRef.current);
+    const { group: landmarksGroup, updateLandmarks } = CampusLandmarksGenerator.generate(solarInfo.isNight);
+    landmarksGroupRef.current = landmarksGroup;
+    landmarksUpdaterRef.current = updateLandmarks;
+    scene.add(landmarksGroup);
+
     return () => {
       flagUpdaterRef.current = null;
+      landmarksUpdaterRef.current = null;
       if (buildingRootGroupRef.current && scene) scene.remove(buildingRootGroupRef.current);
       if (flagParkingGroupRef.current && scene) scene.remove(flagParkingGroupRef.current);
       if (gate1GroupRef.current && scene) scene.remove(gate1GroupRef.current);
+      if (landmarksGroupRef.current && scene) scene.remove(landmarksGroupRef.current);
     };
   }, [buildingsGeoJSON]);
 
