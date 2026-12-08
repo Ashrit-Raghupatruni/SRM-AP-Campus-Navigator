@@ -280,18 +280,50 @@ export class CVRamanBlockGenerator {
       for (let floor = 1; floor <= 10; floor++) {
         const wy = 2.0 + (floor - 1) * 3.4;
 
-        // Dark window reveal frame
+        // North facade punched window
         const frameMesh = new THREE.Mesh(winFrameGeo, spineFrameMat);
         frameMesh.position.set(cx, wy, NORTH_Z - 0.1);
         group.add(frameMesh);
 
-        // Glass pane
         const winMesh = new THREE.Mesh(winGeo, glassMat);
         winMesh.position.set(cx, wy, NORTH_Z - 0.15);
         group.add(winMesh);
 
+        // South facade punched window
+        const sFrameMesh = new THREE.Mesh(winFrameGeo, spineFrameMat);
+        sFrameMesh.position.set(cx, wy, MAIN_SOUTH_Z + 0.1);
+        group.add(sFrameMesh);
+
+        const sWinMesh = new THREE.Mesh(winGeo, glassMat);
+        sWinMesh.position.set(cx, wy, MAIN_SOUTH_Z + 0.15);
+        group.add(sWinMesh);
+
+        windows.push(
+          { mesh: winMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS },
+          { mesh: sWinMesh, nightColor: COLOR_NIGHT_WINDOW, dayColor: CURTAIN_GLASS }
+        );
+      }
+    }
+
+    // East Facade: Punched vertical window slots (Floors 1-10)
+    const eastWinGeo = new THREE.BoxGeometry(0.3, 2.2, 1.6);
+    const eastWinFrameGeo = new THREE.BoxGeometry(0.2, 2.4, 1.8);
+    for (let cz = NORTH_Z + 4.0; cz <= MAIN_SOUTH_Z - 4.0; cz += colStep) {
+      for (let floor = 1; floor <= 10; floor++) {
+        // Leave ground/first floor center clear for East Grand Entrance
+        if (floor <= 2 && cz > NORTH_Z + 12 && cz < MAIN_SOUTH_Z - 12) continue;
+        const wy = 2.0 + (floor - 1) * 3.4;
+
+        const eFrameMesh = new THREE.Mesh(eastWinFrameGeo, spineFrameMat);
+        eFrameMesh.position.set(MAIN_MAX_X + 0.1, wy, cz);
+        group.add(eFrameMesh);
+
+        const eWinMesh = new THREE.Mesh(eastWinGeo, glassMat);
+        eWinMesh.position.set(MAIN_MAX_X + 0.15, wy, cz);
+        group.add(eWinMesh);
+
         windows.push({
-          mesh: winMesh,
+          mesh: eWinMesh,
           nightColor: COLOR_NIGHT_WINDOW,
           dayColor: CURTAIN_GLASS,
         });
@@ -414,8 +446,38 @@ export class CVRamanBlockGenerator {
       isNight ? 0x38bdf8 : dayGlassGlow,
       isNight ? 0.95 : 0.3
     );
-    group.add(libRibbon);
-    windows.push({ mesh: libRibbon, nightColor: 0x38bdf8, dayColor: LIBRARY_GLASS });
+    const libSouthRibbon = createBoxMesh(
+      MAIN_MIN_X + 2.8,
+      MAIN_MAX_X - 0.5,
+      libMinY,
+      libMaxY,
+      MAIN_SOUTH_Z - 0.1,
+      MAIN_SOUTH_Z + 0.35,
+      LIBRARY_GLASS,
+      0.15,
+      0.85,
+      isNight ? 0x38bdf8 : dayGlassGlow,
+      isNight ? 0.95 : 0.3
+    );
+    const libEastRibbon = createBoxMesh(
+      MAIN_MAX_X - 0.1,
+      MAIN_MAX_X + 0.35,
+      libMinY,
+      libMaxY,
+      NORTH_Z + 0.5,
+      MAIN_SOUTH_Z - 0.5,
+      LIBRARY_GLASS,
+      0.15,
+      0.85,
+      isNight ? 0x38bdf8 : dayGlassGlow,
+      isNight ? 0.95 : 0.3
+    );
+    group.add(libRibbon, libSouthRibbon, libEastRibbon);
+    windows.push(
+      { mesh: libRibbon, nightColor: 0x38bdf8, dayColor: LIBRARY_GLASS },
+      { mesh: libSouthRibbon, nightColor: 0x38bdf8, dayColor: LIBRARY_GLASS },
+      { mesh: libEastRibbon, nightColor: 0x38bdf8, dayColor: LIBRARY_GLASS }
+    );
 
     // Vertical structural mullions across top library ribbon
     for (let lx = MAIN_MIN_X + 3.0; lx <= MAIN_MAX_X - 1.0; lx += 2.8) {
@@ -552,7 +614,7 @@ export class CVRamanBlockGenerator {
     // 8. PEDESTRIAN PROMENADE & BLACK-AND-WHITE CHECKERED CURBS
     //    Along the North base of CV Raman Block (matching real photograph)
     // =========================================================================
-    const promMinX = MAIN_MIN_X - 25.0;
+    const promMinX = MAIN_MIN_X - 40.0;
     const promMaxX = MAIN_MAX_X + 15.0;
     const promMinZ = NORTH_Z - 10.0;
     const promMaxZ = NORTH_Z - 0.5;

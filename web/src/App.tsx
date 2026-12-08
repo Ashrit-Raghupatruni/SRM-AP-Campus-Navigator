@@ -543,41 +543,6 @@ export default function App() {
             <Search className="w-4 h-4" />
           </button>
 
-          <button
-            onClick={() => {
-              if (currentUserLocation) {
-                if (viewMode === '3D') map3DRef.current?.focusUserLocation();
-                else map2DRef.current?.focusUserLocation();
-              } else if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                  (pos) => {
-                    const loc = {
-                      lat: pos.coords.latitude,
-                      lng: pos.coords.longitude,
-                      accuracyMeters: pos.coords.accuracy,
-                      heading: pos.coords.heading,
-                      timestamp: pos.timestamp || Date.now(),
-                    };
-                    setCurrentUserLocation(loc);
-                    setTimeout(() => {
-                      if (viewMode === '3D') map3DRef.current?.focusUserLocation();
-                      else map2DRef.current?.focusUserLocation();
-                    }, 100);
-                  },
-                  () => alert('Please allow location access in your browser to show your live GPS position.')
-                );
-              }
-            }}
-            className={`p-2.5 rounded-2xl backdrop-blur-xl border transition-all shadow-lg cursor-pointer ${
-              currentUserLocation
-                ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                : 'bg-[#0b1324]/90 border-slate-700/60 hover:border-sky-400 text-slate-300'
-            }`}
-            title="Center on My Live GPS Location"
-          >
-            <Crosshair className="w-4 h-4" />
-          </button>
-
           {/* Mobile Dropdown Toggle for Filters & Quick Actions */}
           <button
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
@@ -866,8 +831,8 @@ export default function App() {
           }}
           className={`p-2.5 rounded-2xl backdrop-blur-xl border transition-all shadow-2xl cursor-pointer ${
             currentUserLocation
-              ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-              : 'bg-[#0b1324]/90 border-slate-700/60 hover:border-sky-400 text-slate-200'
+              ? 'bg-sky-500 border-sky-400 text-slate-950'
+              : 'bg-[#0b1324]/95 border-slate-700/60 hover:border-sky-400 text-white'
           }`}
           title="My Live GPS Location"
         >

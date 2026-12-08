@@ -310,19 +310,6 @@ export class NABBlockGenerator {
     diamondLawn.receiveShadow = true;
     group.add(diamondLawn);
 
-    // Elevated skybridge / covered walkway connecting NAB 1st Arc north to CV Raman Block
-    const bridgeDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(4.8, 0.8, 14.5),
-      parapetMat
-    );
-    bridgeDeck.position.set(-129.4, 7.2, 274.8);
-    const bridgeGlass = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 2.8, 14.3),
-      atriumMintMat
-    );
-    bridgeGlass.position.set(-129.4, 8.8, 274.8);
-    group.add(bridgeDeck, bridgeGlass);
-
     const bldgName = feature.properties?.name || 'NAB (New Academic Block)';
     group.userData = {
       name: bldgName,
