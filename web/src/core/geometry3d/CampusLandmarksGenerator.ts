@@ -125,21 +125,22 @@ export class CampusLandmarksGenerator {
 
     // =========================================================================
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS
-    //    (In front of Vedavathi Hostel, X: 12, Z: -124)
+    //    (Oval-shaped basin in front of Vedavathi Hostel, X: -6, Z: -96)
     // =========================================================================
-    const fountX = 12.0;
-    const fountZ = -124.0;
-    const basinR = 5.4;
+    const fountX = -6.0;
+    const fountZ = -96.0;
+    const basinR = 4.6;
 
-    // Stone basin rim
+    // Oval stone basin rim
     const rimMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(basinR + 0.45, basinR + 0.55, 0.55, 32),
       new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
     );
+    rimMesh.scale.set(1.45, 1, 0.85);
     rimMesh.position.set(fountX, 0.28, fountZ);
     group.add(rimMesh);
 
-    // Water surface
+    // Oval water surface
     const waterMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(basinR, basinR, 0.42, 32),
       new THREE.MeshStandardMaterial({
@@ -150,6 +151,7 @@ export class CampusLandmarksGenerator {
         opacity: 0.85,
       })
     );
+    waterMesh.scale.set(1.45, 1, 0.85);
     waterMesh.position.set(fountX, 0.32, fountZ);
     group.add(waterMesh);
 
@@ -242,11 +244,11 @@ export class CampusLandmarksGenerator {
     addTree(messLawnCX - 18, messLawnCZ - 12, 1.0);
 
     const updateLandmarks = (timeSeconds: number) => {
-      // Animate swimming ducks in smooth circles around the fountain rock
+      // Animate swimming ducks in smooth oval paths around the fountain rock
       for (const d of ducks) {
         const angle = timeSeconds * d.speed + d.phase;
-        d.mesh.position.x = fountX + Math.cos(angle) * d.radius;
-        d.mesh.position.z = fountZ + Math.sin(angle) * d.radius;
+        d.mesh.position.x = fountX + Math.cos(angle) * d.radius * 1.35;
+        d.mesh.position.z = fountZ + Math.sin(angle) * d.radius * 0.78;
         d.mesh.position.y = 0.56 + Math.sin(timeSeconds * 3.0 + d.phase) * 0.03;
         d.mesh.rotation.y = -angle;
       }
