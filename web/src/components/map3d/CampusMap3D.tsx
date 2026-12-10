@@ -1057,7 +1057,10 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     // Basketball Court, Roadside Median, Vedavathi Fountain & Ducks, Mess Lawn
     if (landmarksGroupRef.current && scene) scene.remove(landmarksGroupRef.current);
-    const { group: landmarksGroup, updateLandmarks } = CampusLandmarksGenerator.generate(solarInfo.isNight);
+    const { group: landmarksGroup, updateLandmarks } = CampusLandmarksGenerator.generate(
+      solarInfo.isNight,
+      buildingsGeoJSON
+    );
     landmarksGroupRef.current = landmarksGroup;
     landmarksUpdaterRef.current = updateLandmarks;
     scene.add(landmarksGroup);

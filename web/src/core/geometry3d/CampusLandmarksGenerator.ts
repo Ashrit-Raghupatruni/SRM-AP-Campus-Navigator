@@ -1,8 +1,23 @@
 import * as THREE from 'three';
+import { latLngToLocal } from '../geo';
 
 export interface CampusLandmarksResult {
   group: THREE.Group;
   updateLandmarks: (timeSeconds: number) => void;
+}
+
+function getBounds(feature: any): { minX: number; maxX: number; minZ: number; maxZ: number; cx: number; cz: number } | null {
+  const coords = feature?.geometry?.coordinates?.[0];
+  if (!coords || coords.length === 0) return null;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [lng, lat] of coords) {
+    const p = latLngToLocal(lat, lng);
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  }
+  return { minX, maxX, minZ, maxZ, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2 };
 }
 
 /**
@@ -13,8 +28,19 @@ export interface CampusLandmarksResult {
  * 4. Annapurna Mess Lawn (back side of Annapurna Mess with grass, stepped concrete stairs & paths)
  */
 export class CampusLandmarksGenerator {
-  static generate(isNight: boolean): CampusLandmarksResult {
+  static generate(isNight: boolean, buildingsGeoJSON?: any): CampusLandmarksResult {
     const group = new THREE.Group();
+
+    const findBounds = (kw: string) => {
+      const feat = buildingsGeoJSON?.features?.find((f: any) =>
+        (f.properties?.name || '').toLowerCase().includes(kw)
+      );
+      return getBounds(feat);
+    };
+    const vedaB = findBounds('vedavathi');
+    const vBlockB = findBounds('v block') || findBounds('vikram');
+    const messB = findBounds('annapurna') || findBounds('mess');
+    const jcB = findBounds('jc bose') || findBounds('bose');
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3825, roughness: 0.9 });
     const foliageMat = new THREE.MeshStandardMaterial({
@@ -42,10 +68,10 @@ export class CampusLandmarksGenerator {
     };
 
     // =========================================================================
-    // 1. BASKETBALL COURT (North-South, Between Vedavathi & V-Block, X: 42, Z: -94)
+    // 1. BASKETBALL COURT (North-South, Between Vedavathi & V-Block)
     // =========================================================================
-    const courtCX = 42.0;
-    const courtCZ = -94.0;
+    const courtCX = vedaB && vBlockB ? (vedaB.maxX + vBlockB.minX) / 2 : 42.0;
+    const courtCZ = vedaB ? vedaB.cz : -94.0;
     const courtW = 16.0;
     const courtD = 28.0;
 
@@ -106,10 +132,10 @@ export class CampusLandmarksGenerator {
     }
 
     // =========================================================================
-    // 2. ROADSIDE GREEN MEDIAN WITH TREES (Beside V-Block & JC Bose, X: 161, Z: -180..-50)
+    // 2. ROADSIDE GREEN MEDIAN WITH TREES (Beside V-Block & JC Bose)
     // =========================================================================
-    const medianX = 161.0;
-    const medianZ = -115.0;
+    const medianX = jcB ? jcB.maxX + 12.0 : 161.0;
+    const medianZ = vBlockB ? vBlockB.cz + 30.0 : -115.0;
     const medianLen = 130.0;
     const medianMesh = new THREE.Mesh(
       new THREE.BoxGeometry(4.2, 0.16, medianLen),
@@ -125,10 +151,10 @@ export class CampusLandmarksGenerator {
 
     // =========================================================================
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS
-    //    (Oval-shaped basin in front of Vedavathi Hostel, X: -6, Z: -96)
+    //    (Oval-shaped basin in front of Vedavathi Hostel, clear of Basketball Court)
     // =========================================================================
-    const fountX = -6.0;
-    const fountZ = -96.0;
+    const fountX = vedaB ? vedaB.maxX + 6.0 : -6.0;
+    const fountZ = vedaB ? vedaB.cz + 24.0 : -96.0;
     const basinR = 4.6;
 
     // Oval stone basin rim
@@ -207,11 +233,11 @@ export class CampusLandmarksGenerator {
     }
 
     // =========================================================================
-    // 4. ANNAPURNA MESS LAWN (Back side of Annapurna Mess, X: 20..65, Z: -225..-185)
+    // 4. ANNAPURNA MESS LAWN (Back side of Annapurna Mess)
     //    Dual sloped green grass terraces, stepped concrete sitters & paved paths
     // =========================================================================
-    const messLawnCX = 42.0;
-    const messLawnCZ = -205.0;
+    const messLawnCX = messB ? messB.cx - 32.0 : 42.0;
+    const messLawnCZ = messB ? messB.cz : -205.0;
     const messLawn = new THREE.Mesh(
       new THREE.BoxGeometry(48.0, 0.12, 40.0),
       foliageLightMat
