@@ -634,6 +634,16 @@ export class CVRamanBlockGenerator {
     promMesh.receiveShadow = true;
     group.add(promMesh);
 
+    // North-South connecting walkway from CV Raman promenade to the main road
+    const connectWalk = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 120.0),
+      paverMat
+    );
+    connectWalk.position.set(MAIN_MIN_X - 24.0, 0.06, promMinZ + 60.0);
+    connectWalk.rotation.x = -Math.PI / 2;
+    connectWalk.receiveShadow = true;
+    group.add(connectWalk);
+
     // Checkered Curb Stone strip along the walkway edge
     const curbTex = getCheckeredCurbTexture();
     const curbMat = new THREE.MeshStandardMaterial({
