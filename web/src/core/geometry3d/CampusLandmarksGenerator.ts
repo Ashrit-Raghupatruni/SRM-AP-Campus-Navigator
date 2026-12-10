@@ -70,8 +70,8 @@ export class CampusLandmarksGenerator {
     // =========================================================================
     // 1. BASKETBALL COURT (North-South, Between Vedavathi & V-Block)
     // =========================================================================
-    const courtCX = vedaB && vBlockB ? (vedaB.maxX + vBlockB.minX) / 2 : 42.0;
-    const courtCZ = vedaB ? vedaB.cz : -94.0;
+    const courtCX = vedaB && vBlockB ? (vedaB.maxX + vBlockB.minX) / 2 : 54.5;
+    const courtCZ = vedaB ? vedaB.cz : -35.8;
     const courtW = 16.0;
     const courtD = 28.0;
 
@@ -153,8 +153,8 @@ export class CampusLandmarksGenerator {
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS
     //    (Oval-shaped basin in front of Vedavathi Hostel, clear of Basketball Court)
     // =========================================================================
-    const fountX = vedaB ? vedaB.maxX + 6.0 : -6.0;
-    const fountZ = vedaB ? vedaB.cz + 24.0 : -96.0;
+    const fountX = vedaB ? vedaB.maxX + 8.0 : 48.0;
+    const fountZ = vedaB ? vedaB.maxZ + 4.0 : -4.5;
     const basinR = 4.6;
 
     // Oval stone basin rim
