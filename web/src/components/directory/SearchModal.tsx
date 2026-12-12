@@ -167,7 +167,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <Search className="w-5 h-5 text-amber-400" />
           <input
             type="text"
-            placeholder="Where do you want to go? Faculty, laboratories, equipment..."
+            placeholder="Where do you want to go?"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
@@ -188,7 +188,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               title="Add a new Faculty, Lab, or Equipment to the database"
             >
               <MapPinPlus className="w-3.5 h-3.5" />
-              <span>+ Add New</span>
+              <span>Add New</span>
             </button>
           )}
           <button
@@ -199,14 +199,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           </button>
         </div>
 
-        {/* Category Filter Pills (Faculty, Labs, Equipment — No Classrooms) */}
+        {/* Category Filter Pills (Commented out All Destinations / Labs / Equipment)
         <div className="px-4 py-2.5 bg-slate-950/50 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
           {(
             [
-              { id: 'all', label: 'All Destinations' },
+              // { id: 'all', label: 'All Destinations' },
               { id: 'faculty', label: 'Faculty' },
-              { id: 'lab', label: 'Laboratories' },
-              { id: 'equipment', label: 'Equipment' },
+              // { id: 'lab', label: 'Laboratories' },
+              // { id: 'equipment', label: 'Equipment' },
             ] as const
           ).map((cat) => (
             <button
@@ -222,6 +222,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </button>
           ))}
         </div>
+        */}
 
         {/* Results List */}
         <div className="overflow-y-auto flex-1 min-h-0 divide-y divide-slate-800/60 p-2.5">

@@ -17,9 +17,11 @@ import com.srmap.campusnavigator.data.local.entities.*
         RoomEntity::class,
         FacultyEntity::class,
         EquipmentEntity::class,
-        DepartmentEntity::class
+        DepartmentEntity::class,
+        DestinationEntity::class,
+        OfflineContributionEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -102,6 +104,62 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS destinations (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        type TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        department TEXT,
+                        designation TEXT,
+                        buildingId TEXT,
+                        buildingName TEXT,
+                        floor INTEGER,
+                        cabinOrRoom TEXT,
+                        nearbyLandmark TEXT,
+                        graphNodeId TEXT,
+                        latitude REAL,
+                        longitude REAL,
+                        status TEXT NOT NULL DEFAULT 'MISSING',
+                        description TEXT,
+                        parentLabId TEXT,
+                        equipmentList TEXT,
+                        email TEXT,
+                        education TEXT,
+                        profileUrl TEXT,
+                        lastUpdated INTEGER NOT NULL
+                    )
+                """)
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_destinations_type ON destinations(type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_destinations_status ON destinations(status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_destinations_blockId ON destinations(buildingId)")
+
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS offline_contributions (
+                        localId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        destinationId TEXT NOT NULL,
+                        destinationType TEXT NOT NULL,
+                        destinationName TEXT NOT NULL,
+                        department TEXT,
+                        designation TEXT,
+                        buildingId TEXT NOT NULL,
+                        buildingName TEXT NOT NULL,
+                        floor INTEGER NOT NULL,
+                        cabinOrRoom TEXT NOT NULL,
+                        nearbyLandmark TEXT,
+                        graphNodeId TEXT,
+                        latitude REAL,
+                        longitude REAL,
+                        description TEXT,
+                        isCorrection INTEGER NOT NULL DEFAULT 0,
+                        submittedAt INTEGER NOT NULL,
+                        syncStatus TEXT NOT NULL DEFAULT 'QUEUED'
+                    )
+                """)
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -109,7 +167,8 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "srmap_campus_nav.db"
                 )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
                 instance

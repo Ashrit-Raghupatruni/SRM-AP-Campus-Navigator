@@ -41,13 +41,15 @@ sealed class UnifiedSearchResult {
         override val point: GeoPoint,
         val email: String? = null,
         val education: String? = null,
-        val profileUrl: String? = null
+        val profileUrl: String? = null,
+        val status: String = if (roomNo.isNotBlank()) "VERIFIED" else "MISSING",
+        val destinationId: String? = null
     ) : UnifiedSearchResult() {
         override val title: String get() = facultyName
         override val subtitle: String get() {
             val role = designation ?: "Faculty"
             val dept = department ?: "SRM University-AP"
-            val loc = if (roomNo.isNotBlank()) " • $blockId F$floor ($roomNo)" else " • $blockId Block"
+            val loc = if (roomNo.isNotBlank()) " • $blockId F$floor ($roomNo)" else " • Location pending"
             return "$role • $dept$loc"
         }
     }
@@ -58,11 +60,34 @@ sealed class UnifiedSearchResult {
         val blockId: String,
         val floor: Int,
         val labInCharge: String?,
-        override val point: GeoPoint
+        override val point: GeoPoint,
+        val status: String = if (roomNo.isNotBlank()) "VERIFIED" else "MISSING",
+        val parentLabName: String? = null,
+        val destinationId: String? = null
     ) : UnifiedSearchResult() {
         override val title: String get() = equipmentName
-        override val subtitle: String get() = "Available in $blockId F$floor ($roomNo)" +
-                (if (!labInCharge.isNullOrBlank()) " • Lab In-Charge: $labInCharge" else "")
+        override val subtitle: String get() {
+            val loc = if (roomNo.isNotBlank()) "Available in $blockId F$floor ($roomNo)" else "Location details pending"
+            return loc + (if (!labInCharge.isNullOrBlank()) " • Lab In-Charge: $labInCharge" else "")
+        }
+    }
+
+    data class LabResult(
+        val labName: String,
+        val department: String?,
+        val blockId: String,
+        val floor: Int,
+        val roomNo: String,
+        override val point: GeoPoint,
+        val status: String = if (roomNo.isNotBlank()) "VERIFIED" else "MISSING",
+        val destinationId: String? = null
+    ) : UnifiedSearchResult() {
+        override val title: String get() = labName
+        override val subtitle: String get() {
+            val dept = department ?: "Engineering Lab"
+            val loc = if (roomNo.isNotBlank()) " • $blockId F$floor ($roomNo)" else " • Location details pending"
+            return "$dept$loc"
+        }
     }
 
     data class AmenityResult(

@@ -265,6 +265,13 @@ Detailed technical specifications and GIS audit reports:
 
 ---
 
+## 📝 Recent Campus & UI Updates
+- **Vedavathi Fountain**: Repositioned the oval water fountain with central rock, water jet, and 6 animated swimming ducks to `(59.0, -42.0)` in the landscaped rectangle east of Vedavathi Boys' Hostel.
+- **Ganga Hostel Podiums**: Fixed roof/podium z-fighting on the 36-floor Ganga Hostel towers.
+- **Directory & Search UI**: Streamlined `SearchModal` and `App.tsx` category chips to focus on campus blocks and locations.
+
+---
+
 ## 📄 License & Attribution
 - Developed for **SRM University–AP, Andhra Pradesh**.
 - Map geometry & pedestrian vectors © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).

@@ -118,3 +118,63 @@ data class DepartmentEntity(
     val departmentName: String,
     val normalizedName: String
 )
+
+enum class LocationStatus {
+    MISSING,
+    PENDING,
+    VERIFIED
+}
+
+@Entity(
+    tableName = "destinations",
+    indices = [
+        Index("type"),
+        Index("status"),
+        Index("buildingId")
+    ]
+)
+data class DestinationEntity(
+    @PrimaryKey val id: String,
+    val type: String, // FACULTY, LAB, EQUIPMENT
+    val name: String,
+    val department: String? = null,
+    val designation: String? = null,
+    val buildingId: String? = null,
+    val buildingName: String? = null,
+    val floor: Int? = null,
+    val cabinOrRoom: String? = null,
+    val nearbyLandmark: String? = null,
+    val graphNodeId: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val status: String = "MISSING", // MISSING, PENDING, VERIFIED
+    val description: String? = null,
+    val parentLabId: String? = null,
+    val equipmentList: String? = null,
+    val email: String? = null,
+    val education: String? = null,
+    val profileUrl: String? = null,
+    val lastUpdated: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "offline_contributions")
+data class OfflineContributionEntity(
+    @PrimaryKey(autoGenerate = true) val localId: Long = 0,
+    val destinationId: String,
+    val destinationType: String,
+    val destinationName: String,
+    val department: String? = null,
+    val designation: String? = null,
+    val buildingId: String,
+    val buildingName: String,
+    val floor: Int,
+    val cabinOrRoom: String,
+    val nearbyLandmark: String? = null,
+    val graphNodeId: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val description: String? = null,
+    val isCorrection: Boolean = false,
+    val submittedAt: Long = System.currentTimeMillis(),
+    val syncStatus: String = "QUEUED" // QUEUED, SYNCED, FAILED
+)

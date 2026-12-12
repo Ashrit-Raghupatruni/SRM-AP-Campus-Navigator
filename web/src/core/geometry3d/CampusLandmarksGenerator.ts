@@ -41,6 +41,7 @@ export class CampusLandmarksGenerator {
     const vBlockB = findBounds('v block') || findBounds('vikram');
     const messB = findBounds('annapurna') || findBounds('mess');
     const jcB = findBounds('jc bose') || findBounds('bose');
+    const officeB = findBounds('office');
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3825, roughness: 0.9 });
     const foliageMat = new THREE.MeshStandardMaterial({
@@ -68,12 +69,12 @@ export class CampusLandmarksGenerator {
     };
 
     // =========================================================================
-    // 1. BASKETBALL COURT (North-South, Between Vedavathi & V-Block)
+    // 1. BASKETBALL COURT (North-South, Right of Office Building, matching Office length)
     // =========================================================================
-    const courtCX = vedaB && vBlockB ? (vedaB.maxX + vBlockB.minX) / 2 : 54.5;
-    const courtCZ = vedaB ? vedaB.cz : -35.8;
+    const courtCX = officeB ? officeB.maxX + 14.0 : (vBlockB ? vBlockB.minX - 14.0 : 68.0);
+    const courtCZ = officeB ? officeB.cz : (vBlockB ? vBlockB.minZ - 22.0 : -165.0);
     const courtW = 16.0;
-    const courtD = 28.0;
+    const courtD = officeB ? Math.max(20.0, officeB.maxZ - officeB.minZ - 2.0) : 28.0;
 
     // Green perimeter apron
     const apronMesh = new THREE.Mesh(
@@ -131,6 +132,19 @@ export class CampusLandmarksGenerator {
       group.add(pole, arm, board, rim);
     }
 
+    // Top and bottom walkways spanning across Office and Basketball Court (extending right)
+    const leftEdge = officeB ? officeB.minX - 2.0 : courtCX - 28.0;
+    const rightEdge = courtCX + courtW / 2 + 12.0;
+    const spanW = rightEdge - leftEdge;
+    const spanCX = (leftEdge + rightEdge) / 2;
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xdfd9cc, roughness: 0.8 });
+    for (const zOff of [-(courtD / 2 + 3.8), courtD / 2 + 3.8]) {
+      const pMesh = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.12, 2.8), pathMat);
+      pMesh.position.set(spanCX, 0.06, courtCZ + zOff);
+      pMesh.receiveShadow = true;
+      group.add(pMesh);
+    }
+
     // =========================================================================
     // 2. ROADSIDE GREEN MEDIAN WITH TREES (Beside V-Block & JC Bose)
     // =========================================================================
@@ -151,11 +165,16 @@ export class CampusLandmarksGenerator {
 
     // =========================================================================
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS
-    //    (Oval-shaped basin in front of Vedavathi Hostel, clear of Basketball Court)
+    //    (Oval-shaped basin centered in the rectangular lawn gap, rotated 90 deg CW)
     // =========================================================================
-    const fountX = vedaB ? vedaB.maxX + 8.0 : 48.0;
-    const fountZ = vedaB ? vedaB.maxZ + 4.0 : -4.5;
-    const basinR = 4.6;
+    const fountX = 16.0;
+    const fountZ = -38.0;
+    const basinR = 3.6;
+
+    const fountainGroup = new THREE.Group();
+    fountainGroup.position.set(fountX, 0, fountZ);
+    fountainGroup.rotation.y = -Math.PI / 2; // 90 degrees clockwise around Y axis
+    group.add(fountainGroup);
 
     // Oval stone basin rim
     const rimMesh = new THREE.Mesh(
@@ -163,8 +182,8 @@ export class CampusLandmarksGenerator {
       new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
     );
     rimMesh.scale.set(1.45, 1, 0.85);
-    rimMesh.position.set(fountX, 0.28, fountZ);
-    group.add(rimMesh);
+    rimMesh.position.set(0, 0.28, 0);
+    fountainGroup.add(rimMesh);
 
     // Oval water surface
     const waterMesh = new THREE.Mesh(
@@ -178,23 +197,23 @@ export class CampusLandmarksGenerator {
       })
     );
     waterMesh.scale.set(1.45, 1, 0.85);
-    waterMesh.position.set(fountX, 0.32, fountZ);
-    group.add(waterMesh);
+    waterMesh.position.set(0, 0.32, 0);
+    fountainGroup.add(waterMesh);
 
     // Big central rock + water jet
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
     const bigRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), rockMat);
     bigRock.scale.set(1.2, 0.9, 1.0);
-    bigRock.position.set(fountX, 0.95, fountZ);
+    bigRock.position.set(0, 0.95, 0);
     bigRock.castShadow = true;
-    group.add(bigRock);
+    fountainGroup.add(bigRock);
 
     const waterJet = new THREE.Mesh(
       new THREE.ConeGeometry(0.45, 1.8, 12, 1, true),
       new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
     );
-    waterJet.position.set(fountX, 2.2, fountZ);
-    group.add(waterJet);
+    waterJet.position.set(0, 2.2, 0);
+    fountainGroup.add(waterJet);
 
     // 6 Swimming Ducks (2 white + 4 brown/normal)
     const ducks: { mesh: THREE.Group; radius: number; speed: number; phase: number }[] = [];
@@ -216,7 +235,7 @@ export class CampusLandmarksGenerator {
 
       dGroup.add(body, head, beak);
       dGroup.position.y = 0.56;
-      group.add(dGroup);
+      fountainGroup.add(dGroup);
       return dGroup;
     };
 
@@ -233,60 +252,70 @@ export class CampusLandmarksGenerator {
     }
 
     // =========================================================================
-    // 4. ANNAPURNA MESS LAWN (Back side of Annapurna Mess)
-    //    Dual sloped green grass terraces, stepped concrete sitters & paved paths
+    // 4. ANNAPURNA MESS LAWN (Exact Satellite Match)
+    //    Trapezoidal lawn, curved 4-tier stepped sitters, sandstone plaza & 26 trees
     // =========================================================================
-    const messLawnCX = messB ? messB.cx - 32.0 : 42.0;
-    const messLawnCZ = messB ? messB.cz : -205.0;
-    const messLawn = new THREE.Mesh(
-      new THREE.BoxGeometry(48.0, 0.12, 40.0),
-      foliageLightMat
-    );
+    const messLawnCX = messB ? messB.cx + 12.0 : 195.0;
+    const messLawnCZ = messB ? messB.cz - 22.0 : -217.0;
+
+    // Trapezoidal green grass lawn
+    const lawnShape = new THREE.Shape();
+    lawnShape.moveTo(-22, -20);
+    lawnShape.lineTo(18, -20);
+    lawnShape.lineTo(22, 16);
+    lawnShape.lineTo(-18, 22);
+    lawnShape.closePath();
+    const lawnGeo = new THREE.ShapeGeometry(lawnShape);
+    lawnGeo.rotateX(Math.PI / 2);
+    const messLawn = new THREE.Mesh(lawnGeo, foliageLightMat);
     messLawn.position.set(messLawnCX, 0.06, messLawnCZ);
     messLawn.receiveShadow = true;
     group.add(messLawn);
 
-    // Second raised sloped grass terrace
-    const messTerrace = new THREE.Mesh(
-      new THREE.BoxGeometry(22.0, 0.45, 34.0),
-      foliageMat
-    );
-    messTerrace.position.set(messLawnCX - 11.0, 0.28, messLawnCZ);
-    messTerrace.receiveShadow = true;
-    group.add(messTerrace);
-
-    // Stepped concrete amphitheater sitters
+    // Curved 4-tier stepped concrete amphitheater sitters at NE corner
     const stepMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 });
-    for (let s = 0; s < 5; s++) {
-      const step = new THREE.Mesh(
-        new THREE.BoxGeometry(24.0, 0.32, 1.4),
-        stepMat
-      );
-      step.position.set(messLawnCX, 0.16 + s * 0.32, messLawnCZ - 12.0 - s * 1.3);
+    for (let s = 0; s < 4; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(18.0 - s * 1.2, 0.35, 1.3), stepMat);
+      step.position.set(messLawnCX + 10.0, 0.18 + s * 0.35, messLawnCZ - 14.0 - s * 1.2);
+      step.rotation.y = -0.35;
       step.receiveShadow = true;
       group.add(step);
     }
 
-    // Paved diagonal & cross walkways across Mess Lawn
+    // Tan sandstone paved plaza & North-South walkway
     const walkMat = new THREE.MeshStandardMaterial({ color: 0xdfd9cc, roughness: 0.8 });
-    const diagWalk = new THREE.Mesh(new THREE.BoxGeometry(42.0, 0.14, 2.8), walkMat);
-    diagWalk.position.set(messLawnCX, 0.09, messLawnCZ + 4.0);
-    diagWalk.rotation.y = 0.25;
-    const crossWalk = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 36.0), walkMat);
-    crossWalk.position.set(messLawnCX + 2.0, 0.09, messLawnCZ);
-    group.add(diagWalk, crossWalk);
+    const plazaPad = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.14, 14.0), walkMat);
+    plazaPad.position.set(messLawnCX + 4.0, 0.09, messLawnCZ + 6.0);
+    const nsWalk = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 40.0), walkMat);
+    nsWalk.position.set(messLawnCX - 2.0, 0.09, messLawnCZ);
+    group.add(plazaPad, nsWalk);
 
-    for (let tz = messLawnCZ - 16; tz <= messLawnCZ + 16; tz += 8.0) {
-      addTree(messLawnCX - 22, tz, 0.95);
+    // Exact 14 mature shade trees along West/SW border (8 lower + 6 upper)
+    for (let i = 0; i < 14; i++) {
+      addTree(messLawnCX - 22.0, messLawnCZ - 18.0 + i * 3.2, 1.05);
     }
-    addTree(messLawnCX + 18, messLawnCZ + 12, 1.1);
+    // Exact 9 medium ornamental trees + hedge along East border (SRM University Rd)
+    const hedgeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 36.0), foliageMat);
+    hedgeMesh.position.set(messLawnCX + 21.0, 0.4, messLawnCZ);
+    group.add(hedgeMesh);
+    for (let i = 0; i < 9; i++) {
+      addTree(messLawnCX + 21.0, messLawnCZ - 16.0 + i * 4.0, 0.85);
+    }
+    // North border hedge
+    const northHedge = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.7, 1.2), foliageMat);
+    northHedge.position.set(messLawnCX, 0.35, messLawnCZ - 20.0);
+    group.add(northHedge);
+    // Exact 3 large shade trees at SE corner of Annapurna Mess
+    addTree(messLawnCX + 16.0, messLawnCZ + 22.0, 1.25);
+    addTree(messLawnCX + 20.0, messLawnCZ + 24.0, 1.2);
+    addTree(messLawnCX + 14.0, messLawnCZ + 26.0, 1.15);
 
     const updateLandmarks = (timeSeconds: number) => {
       // Animate swimming ducks in smooth oval paths around the fountain rock
       for (const d of ducks) {
         const angle = timeSeconds * d.speed + d.phase;
-        d.mesh.position.x = fountX + Math.cos(angle) * d.radius * 1.35;
-        d.mesh.position.z = fountZ + Math.sin(angle) * d.radius * 0.78;
+        d.mesh.position.x = Math.cos(angle) * d.radius * 1.15;
+        d.mesh.position.z = Math.sin(angle) * d.radius * 0.68;
         d.mesh.position.y = 0.56 + Math.sin(timeSeconds * 3.0 + d.phase) * 0.03;
         d.mesh.rotation.y = -angle;
       }

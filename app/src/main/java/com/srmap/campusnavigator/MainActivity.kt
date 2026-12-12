@@ -32,13 +32,16 @@ import com.srmap.campusnavigator.core.location.GpsFilterEngine
 import com.srmap.campusnavigator.core.location.UserLocationState
 import com.srmap.campusnavigator.data.geojson.GeoJsonAssetParser
 import com.srmap.campusnavigator.data.repository.CampusRepositoryImpl
+import com.srmap.campusnavigator.data.repository.DestinationRepositoryImpl
 import com.srmap.campusnavigator.data.repository.SearchRepositoryImpl
 import com.srmap.campusnavigator.domain.graph.CampusGraph
 import com.srmap.campusnavigator.domain.models.CampusFeature
 import com.srmap.campusnavigator.domain.models.GeoPoint
 import com.srmap.campusnavigator.domain.models.UnifiedSearchResult
 import com.srmap.campusnavigator.presentation.bottomsheet.BuildingDetailsSheet
+import com.srmap.campusnavigator.presentation.bottomsheet.DestinationDetailsSheet
 import com.srmap.campusnavigator.presentation.bottomsheet.FacultyDossierSheet
+import com.srmap.campusnavigator.presentation.bottomsheet.LocationContributionSheet
 import com.srmap.campusnavigator.presentation.bottomsheet.RoomDetailsSheet
 import com.srmap.campusnavigator.presentation.bottomsheet.RouteNavigationSheet
 import com.srmap.campusnavigator.presentation.components.*
@@ -88,7 +91,18 @@ fun CampusNavigatorMainScreen(
 
     // Architecture: Instantiate Repositories
     val campusRepository = remember { CampusRepositoryImpl(dao, parser) }
+    val destinationRepository = remember { DestinationRepositoryImpl(dao) }
     val searchRepository = remember { SearchRepositoryImpl(campusRepository, dao) }
+
+    var selectedDestination by remember { mutableStateOf<com.srmap.campusnavigator.data.local.entities.DestinationEntity?>(null) }
+    var contributingDestination by remember { mutableStateOf<com.srmap.campusnavigator.data.local.entities.DestinationEntity?>(null) }
+    var isContributingCorrection by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            destinationRepository.seedInitialDestinationsIfEmpty()
+        }
+    }
 
     // Architecture: Instantiate ViewModels
     val campusViewModel = remember { CampusViewModel(campusRepository) }
@@ -339,6 +353,66 @@ fun CampusNavigatorMainScreen(
                                 )
                             }
 
+                            // Unified Destination Details Sheet (Faculty, Lab, Equipment)
+                            DestinationDetailsSheet(
+                                destination = selectedDestination,
+                                onClose = { selectedDestination = null },
+                                onNavigate = { dest ->
+                                    val start = navState.userLocation?.point ?: GeoPoint(16.4632311, 80.5064108)
+                                    val targetPoint = if (dest.latitude != null && dest.longitude != null) {
+                                        GeoPoint(dest.latitude, dest.longitude)
+                                    } else {
+                                        focusTarget ?: GeoPoint(16.46250, 80.50560)
+                                    }
+                                    navigationViewModel.startNavigation(
+                                        startPoint = start,
+                                        endPoint = targetPoint,
+                                        destinationName = dest.name,
+                                        blockName = dest.buildingName ?: "${dest.buildingId} Block",
+                                        floor = dest.floor,
+                                        roomNo = dest.cabinOrRoom
+                                    )
+                                    selectedDestination = null
+                                },
+                                onAddLocationDetails = { dest ->
+                                    contributingDestination = dest
+                                    isContributingCorrection = false
+                                },
+                                onSuggestCorrection = { dest ->
+                                    contributingDestination = dest
+                                    isContributingCorrection = true
+                                },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
+
+                            // Location Contribution / Correction Form Dialog
+                            if (contributingDestination != null) {
+                                LocationContributionSheet(
+                                    destination = contributingDestination,
+                                    isCorrection = isContributingCorrection,
+                                    onDismiss = { contributingDestination = null },
+                                    onSubmit = { destId, bId, bName, flr, cabin, landmark, desc ->
+                                        scope.launch {
+                                            destinationRepository.submitContribution(
+                                                destinationId = destId,
+                                                buildingId = bId,
+                                                buildingName = bName,
+                                                floor = flr,
+                                                cabinOrRoom = cabin,
+                                                nearbyLandmark = landmark,
+                                                graphNodeId = null,
+                                                latitude = null,
+                                                longitude = null,
+                                                description = desc,
+                                                isCorrection = isContributingCorrection
+                                            )
+                                            // Refresh selected destination to display updated pending state
+                                            selectedDestination = destinationRepository.getDestination(destId)
+                                        }
+                                    }
+                                )
+                            }
+
                             // Building Details Bottom Sheet
                             BuildingDetailsSheet(
                                 building = campusState.selectedBuilding,
@@ -467,41 +541,61 @@ fun CampusNavigatorMainScreen(
                             onSelectResult = { res ->
                                 searchViewModel.addRecentSearch(res.title)
                                 when (res) {
-                                    is UnifiedSearchResult.RoomResult -> {
-                                        campusViewModel.selectRoom(res)
-                                        focusTarget = res.point
-                                    }
                                     is UnifiedSearchResult.FacultyResult -> {
-                                        campusViewModel.selectFaculty(res)
-                                        focusTarget = res.point
+                                        scope.launch {
+                                            val dest = if (res.destinationId != null) {
+                                                destinationRepository.getDestination(res.destinationId)
+                                            } else {
+                                                destinationRepository.searchDestinations(res.facultyName, "FACULTY").firstOrNull()
+                                            }
+                                            selectedDestination = dest
+                                            focusTarget = res.point
+                                            currentTab = CampusTab.EXPLORE
+                                        }
+                                    }
+                                    is UnifiedSearchResult.LabResult -> {
+                                        scope.launch {
+                                            val dest = if (res.destinationId != null) {
+                                                destinationRepository.getDestination(res.destinationId)
+                                            } else {
+                                                destinationRepository.searchDestinations(res.labName, "LAB").firstOrNull()
+                                            }
+                                            selectedDestination = dest
+                                            focusTarget = res.point
+                                            currentTab = CampusTab.EXPLORE
+                                        }
                                     }
                                     is UnifiedSearchResult.EquipmentResult -> {
-                                        campusViewModel.selectRoom(
-                                            UnifiedSearchResult.RoomResult(
-                                                roomId = "${res.blockId}_${res.roomNo}",
-                                                blockId = res.blockId,
-                                                floor = res.floor,
-                                                roomNo = res.roomNo,
-                                                roomType = "Research Lab",
-                                                point = res.point,
-                                                facultyName = res.labInCharge,
-                                                equipmentList = res.equipmentName
-                                            )
-                                        )
-                                        focusTarget = res.point
+                                        scope.launch {
+                                            val dest = if (res.destinationId != null) {
+                                                destinationRepository.getDestination(res.destinationId)
+                                            } else {
+                                                destinationRepository.searchDestinations(res.equipmentName, "EQUIPMENT").firstOrNull()
+                                            }
+                                            selectedDestination = dest
+                                            focusTarget = res.point
+                                            currentTab = CampusTab.EXPLORE
+                                        }
                                     }
                                     is UnifiedSearchResult.CampusBuildingResult -> {
                                         campusViewModel.selectBuilding(res.building)
                                         focusTarget = res.building.centroid
+                                        currentTab = CampusTab.EXPLORE
                                     }
                                     is UnifiedSearchResult.AmenityResult -> {
                                         focusTarget = res.point
+                                        currentTab = CampusTab.EXPLORE
                                     }
                                     is UnifiedSearchResult.MapTilerPlaceResult -> {
                                         focusTarget = res.point
+                                        currentTab = CampusTab.EXPLORE
+                                    }
+                                    is UnifiedSearchResult.RoomResult -> {
+                                        campusViewModel.selectRoom(res)
+                                        focusTarget = res.point
+                                        currentTab = CampusTab.EXPLORE
                                     }
                                 }
-                                currentTab = CampusTab.EXPLORE
                             },
                             onNavigateResult = { res ->
                                 searchViewModel.addRecentSearch(res.title)

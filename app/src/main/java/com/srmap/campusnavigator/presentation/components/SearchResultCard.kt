@@ -28,15 +28,9 @@ fun SearchResultCard(
 ) {
     val (icon, tint, badge) = when (result) {
         is UnifiedSearchResult.CampusBuildingResult -> Triple(Icons.Default.LocationOn, AccentAcademic, "Building")
-        is UnifiedSearchResult.RoomResult -> {
-            val isLab = result.roomType.contains("Lab", ignoreCase = true)
-            val isCabin = result.roomType.contains("Cabin", ignoreCase = true)
-            if (isLab) Triple(Icons.Default.Science, AccentLab, "Lab")
-            else if (isCabin) Triple(Icons.Default.Person, AccentFaculty, "Cabin")
-            else Triple(Icons.Default.MeetingRoom, AccentAcademic, "Classroom")
-        }
         is UnifiedSearchResult.FacultyResult -> Triple(Icons.Default.Person, AccentFaculty, "Faculty")
-        is UnifiedSearchResult.EquipmentResult -> Triple(Icons.Default.Science, AccentLab, "Equipment")
+        is UnifiedSearchResult.LabResult -> Triple(Icons.Default.Science, AccentLab, "Laboratory")
+        is UnifiedSearchResult.EquipmentResult -> Triple(Icons.Default.Build, AccentDining, "Equipment")
         is UnifiedSearchResult.AmenityResult -> {
             when (result.category) {
                 com.srmap.campusnavigator.domain.models.AmenityCategory.WATER_COOLER -> Triple(Icons.Default.WaterDrop, AccentWater, "Water")
@@ -48,7 +42,21 @@ fun SearchResultCard(
                 com.srmap.campusnavigator.domain.models.AmenityCategory.FACILITY -> Triple(Icons.Default.Business, AccentAcademic, "Facility")
             }
         }
+        is UnifiedSearchResult.RoomResult -> {
+            val isLab = result.roomType.contains("Lab", ignoreCase = true)
+            val isCabin = result.roomType.contains("Cabin", ignoreCase = true)
+            if (isLab) Triple(Icons.Default.Science, AccentLab, "Lab")
+            else if (isCabin) Triple(Icons.Default.Person, AccentFaculty, "Cabin")
+            else Triple(Icons.Default.MeetingRoom, AccentAcademic, "Room")
+        }
         else -> Triple(Icons.Default.LocationOn, SlateGrey, "Place")
+    }
+
+    val statusBadge = when (result) {
+        is UnifiedSearchResult.FacultyResult -> result.status
+        is UnifiedSearchResult.LabResult -> result.status
+        is UnifiedSearchResult.EquipmentResult -> result.status
+        else -> null
     }
 
     Card(
@@ -99,6 +107,27 @@ fun SearchResultCard(
                             color = tint,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
+                    }
+
+                    if (statusBadge != null) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        val (statusColor, statusText) = when (statusBadge.uppercase()) {
+                            "VERIFIED" -> Pair(Color(0xFF2E7D32), "Verified")
+                            "PENDING" -> Pair(Color(0xFFE65100), "Pending")
+                            else -> Pair(Color(0xFF757575), "No Location")
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = statusColor.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = statusText,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))

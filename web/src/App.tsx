@@ -528,7 +528,7 @@ export default function App() {
           >
             <Navigation className="w-4 h-4 text-amber-400" />
             <span className="text-xs font-semibold text-slate-300 truncate">
-              Navigate to: Faculty, labs, equipment...
+              Navigate to: Faculty...
             </span>
           </button>
 
@@ -594,7 +594,7 @@ export default function App() {
                 <User className="w-3.5 h-3.5" />
                 <span>Faculty</span>
               </button>
-              <button
+              {/* <button
                 onClick={() => {
                   setSearchCategory('lab');
                   setIsSearchOpen(true);
@@ -615,7 +615,7 @@ export default function App() {
               >
                 <Cpu className="w-3.5 h-3.5" />
                 <span>Equipment</span>
-              </button>
+              </button> */}
               <button
                 onClick={() => setShowLabels((prev) => !prev)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-slate-200"
@@ -658,59 +658,25 @@ export default function App() {
           </div>
         )}
 
-        {/* Quick Destination Category Buttons (Desktop) */}
-        <div className="hidden md:flex items-center gap-1.5">
-          <button
-            onClick={() => {
-              setSearchCategory('faculty');
-              setIsSearchOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-emerald-400/60 text-xs font-bold text-emerald-300 shadow-lg cursor-pointer"
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>Faculty</span>
-          </button>
-          <button
-            onClick={() => {
-              setSearchCategory('lab');
-              setIsSearchOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-purple-400/60 text-xs font-bold text-purple-300 shadow-lg cursor-pointer"
-          >
-            <Beaker className="w-3.5 h-3.5" />
-            <span>Labs</span>
-          </button>
-          <button
-            onClick={() => {
-              setSearchCategory('equipment');
-              setIsSearchOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b1324]/90 border border-slate-700/60 hover:border-amber-400/60 text-xs font-bold text-amber-300 shadow-lg cursor-pointer"
-          >
-            <Cpu className="w-3.5 h-3.5" />
-            <span>Equipment</span>
-          </button>
+        {/* Category Filter Pills (Moved directly below search bar, replacing Faculty/Labs/Equipment buttons) */}
+        <div className="hidden md:flex items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-0.5 scrollbar-none">
+          {categories.map((cat) => (
+            <button
+              key={cat.name}
+              onClick={() => setActiveFilter(cat.name)}
+              className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap backdrop-blur-xl border ${
+                activeFilter === cat.name
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md font-extrabold'
+                  : 'bg-[#0b1324]/85 text-slate-300 border-slate-700/60 hover:bg-slate-800/80'
+              }`}
+            >
+              {cat.name !== 'All' && (
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
+              )}
+              <span>{cat.name}</span>
+            </button>
+          ))}
         </div>
-      </div>
-
-      {/* Top Category Filter Pills (Desktop Horizontal Category Bar) */}
-      <div className="hidden md:flex absolute top-28 right-4 z-40 items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-1 pointer-events-auto scrollbar-none">
-        {categories.map((cat) => (
-          <button
-            key={cat.name}
-            onClick={() => setActiveFilter(cat.name)}
-            className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap backdrop-blur-xl border ${
-              activeFilter === cat.name
-                ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md font-extrabold'
-                : 'bg-[#0b1324]/85 text-slate-300 border-slate-700/60 hover:bg-slate-800/80'
-            }`}
-          >
-            {cat.name !== 'All' && (
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
-            )}
-            <span>{cat.name}</span>
-          </button>
-        ))}
       </div>
 
       {/* Right-Side Map Controls in 2D Mode (Zoom, Compass, Recenter) & Contextual Floor Selector */}

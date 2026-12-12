@@ -27,8 +27,8 @@ class SearchRepositoryImpl(
     @Volatile
     private var isIndexWarm = false
     private val cachedBuildings = mutableListOf<UnifiedSearchResult.CampusBuildingResult>()
-    private val cachedRooms = mutableListOf<UnifiedSearchResult.RoomResult>()
     private val cachedFaculty = mutableListOf<UnifiedSearchResult.FacultyResult>()
+    private val cachedLabs = mutableListOf<UnifiedSearchResult.LabResult>()
     private val cachedEquipment = mutableListOf<UnifiedSearchResult.EquipmentResult>()
     private val cachedAmenities = mutableListOf<UnifiedSearchResult.AmenityResult>()
 
@@ -38,10 +38,6 @@ class SearchRepositoryImpl(
             if (isIndexWarm) return
         }
 
-        val allRooms = campusRepository.getAllRooms()
-        val allFaculty = campusRepository.getAllFaculty()
-        val allEquipment = campusRepository.getAllEquipment()
-
         var buildingsList: List<com.srmap.campusnavigator.domain.models.CampusBuilding> = emptyList()
         campusRepository.getBuildings().collect { buildingsList = it }
 
@@ -49,57 +45,72 @@ class SearchRepositoryImpl(
             UnifiedSearchResult.CampusBuildingResult(it)
         }
 
-        val facultyMap = allFaculty.associateBy { it.roomId }
-        val equipmentMap = allEquipment.groupBy { it.roomId }
+        // Query destinations table from DAO (Faculty, Labs, Equipment)
+        val allDestinations = dao.getAllDestinations()
+        val defaultPoint = GeoPoint(16.46250, 80.50560) // SRM AP Campus Default
 
-        val roomResults = allRooms.mapNotNull { r ->
-            if (r.latitude != null && r.longitude != null) {
-                UnifiedSearchResult.RoomResult(
-                    roomId = r.roomId,
-                    blockId = r.blockId,
-                    floor = r.floor,
-                    roomNo = r.roomNo,
-                    roomType = r.roomType,
-                    point = GeoPoint(r.latitude, r.longitude),
-                    facultyName = facultyMap[r.roomId]?.name,
-                    department = facultyMap[r.roomId]?.department,
-                    equipmentList = equipmentMap[r.roomId]?.joinToString(", ") { it.name },
-                    locationStatus = r.locationStatus
-                )
-            } else null
-        }
+        val facultyResults = mutableListOf<UnifiedSearchResult.FacultyResult>()
+        val labResults = mutableListOf<UnifiedSearchResult.LabResult>()
+        val equipmentResults = mutableListOf<UnifiedSearchResult.EquipmentResult>()
 
-        val roomMap = allRooms.associateBy { it.roomId }
-
-        val facultyResults = allFaculty.mapNotNull { f ->
-            val room = roomMap[f.roomId]
-            if (room?.latitude != null && room.longitude != null) {
-                UnifiedSearchResult.FacultyResult(
-                    facultyName = f.name,
-                    designation = f.designation ?: "Faculty",
-                    department = f.department ?: "Academic",
-                    blockId = room.blockId,
-                    floor = room.floor,
-                    roomNo = room.roomNo,
-                    point = GeoPoint(room.latitude, room.longitude)
-                )
-            } else null
-        }
-
-        val verifiedFacultyResults = VerifiedFacultyDataSource.verifiedFaculty
-
-        val equipmentResults = allEquipment.mapNotNull { eq ->
-            val room = roomMap[eq.roomId]
-            if (room?.latitude != null && room.longitude != null) {
-                UnifiedSearchResult.EquipmentResult(
-                    equipmentName = eq.name,
-                    blockId = room.blockId,
-                    floor = room.floor,
-                    roomNo = room.roomNo,
-                    labInCharge = room.roomType,
-                    point = GeoPoint(room.latitude, room.longitude)
-                )
-            } else null
+        if (allDestinations.isNotEmpty()) {
+            allDestinations.forEach { d ->
+                val p = if (d.latitude != null && d.longitude != null) GeoPoint(d.latitude, d.longitude) else defaultPoint
+                when (d.type) {
+                    "FACULTY" -> {
+                        facultyResults.add(
+                            UnifiedSearchResult.FacultyResult(
+                                facultyName = d.name,
+                                designation = d.designation ?: "Faculty",
+                                department = d.department ?: "SRM University-AP",
+                                blockId = d.buildingId ?: "SR",
+                                floor = d.floor ?: 1,
+                                roomNo = d.cabinOrRoom ?: "",
+                                point = p,
+                                email = d.email,
+                                education = d.education,
+                                profileUrl = d.profileUrl,
+                                status = d.status,
+                                destinationId = d.id
+                            )
+                        )
+                    }
+                    "LAB" -> {
+                        labResults.add(
+                            UnifiedSearchResult.LabResult(
+                                labName = d.name,
+                                department = d.department,
+                                blockId = d.buildingId ?: "CV",
+                                floor = d.floor ?: 1,
+                                roomNo = d.cabinOrRoom ?: "",
+                                point = p,
+                                status = d.status,
+                                destinationId = d.id
+                            )
+                        )
+                    }
+                    "EQUIPMENT" -> {
+                        equipmentResults.add(
+                            UnifiedSearchResult.EquipmentResult(
+                                equipmentName = d.name,
+                                roomNo = d.cabinOrRoom ?: "",
+                                blockId = d.buildingId ?: "CV",
+                                floor = d.floor ?: 1,
+                                labInCharge = d.department,
+                                point = p,
+                                status = d.status,
+                                parentLabName = d.department,
+                                destinationId = d.id
+                            )
+                        )
+                    }
+                }
+            }
+        } else {
+            // Fallback to verified faculty static list
+            VerifiedFacultyDataSource.verifiedFaculty.forEach { fac ->
+                facultyResults.add(fac)
+            }
         }
 
         val amenityResults = VerifiedAmenitiesDataSource.verifiedAmenities.map { a ->
@@ -120,12 +131,11 @@ class SearchRepositoryImpl(
             cachedBuildings.clear()
             cachedBuildings.addAll(bldgResults)
 
-            cachedRooms.clear()
-            cachedRooms.addAll(roomResults)
-
             cachedFaculty.clear()
             cachedFaculty.addAll(facultyResults)
-            cachedFaculty.addAll(verifiedFacultyResults)
+
+            cachedLabs.clear()
+            cachedLabs.addAll(labResults)
 
             cachedEquipment.clear()
             cachedEquipment.addAll(equipmentResults)
@@ -147,22 +157,19 @@ class SearchRepositoryImpl(
         val q = query.trim()
         val normQ = q.replace("-", "").replace(" ", "").uppercase()
 
-        // 1. Filter candidates by category filter
+        // 1. Filter candidates by category filter (STRICTLY NO CLASSROOMS)
         val candidates: List<UnifiedSearchResult> = when (filter) {
-            SearchCategoryFilter.ALL -> cachedBuildings + cachedAmenities + cachedRooms + cachedFaculty + cachedEquipment
+            SearchCategoryFilter.ALL -> cachedBuildings + cachedAmenities + cachedFaculty + cachedLabs + cachedEquipment
             SearchCategoryFilter.BUILDINGS -> cachedBuildings
-            SearchCategoryFilter.ROOMS -> cachedRooms
             SearchCategoryFilter.FACULTY -> cachedFaculty
+            SearchCategoryFilter.LABS -> cachedLabs
+            SearchCategoryFilter.EQUIPMENT -> cachedEquipment
             SearchCategoryFilter.AMENITIES -> cachedAmenities
             SearchCategoryFilter.WATER -> cachedAmenities.filter { it.category == AmenityCategory.WATER_COOLER }
             SearchCategoryFilter.FOOD -> cachedAmenities.filter { it.category == AmenityCategory.FOOD_CAFE }
             SearchCategoryFilter.ATM -> cachedAmenities.filter { it.category == AmenityCategory.ATM }
             SearchCategoryFilter.PRINTING -> cachedAmenities.filter { it.category == AmenityCategory.PRINTING || it.category == AmenityCategory.STATIONERY }
             SearchCategoryFilter.HEALTH -> cachedAmenities.filter { it.category == AmenityCategory.HEALTHCARE }
-            SearchCategoryFilter.EQUIPMENT -> cachedEquipment
-            SearchCategoryFilter.LABS -> cachedRooms.filter {
-                it.roomType.contains("Lab", ignoreCase = true) || it.roomNo.contains("Lab", ignoreCase = true)
-            }
         }
 
         if (q.isBlank()) return candidates
@@ -183,26 +190,23 @@ class SearchRepositoryImpl(
 
     private fun computeMatchScore(res: UnifiedSearchResult, q: String, normQ: String): Int {
         return when (res) {
-            is UnifiedSearchResult.RoomResult -> {
-                val cleanRoom = res.roomNo.replace("-", "").uppercase()
+            is UnifiedSearchResult.LabResult -> {
                 when {
-                    res.roomNo.equals(q, ignoreCase = true) || cleanRoom == normQ -> 100
-                    res.roomNo.startsWith(q, ignoreCase = true) || cleanRoom.startsWith(normQ) -> 85
-                    res.roomNo.contains(q, ignoreCase = true) || cleanRoom.contains(normQ) -> 65
-                    res.blockId.contains(q, ignoreCase = true) -> 45
-                    res.roomType.contains(q, ignoreCase = true) -> 40
-                    res.facultyName != null && res.facultyName.contains(q, ignoreCase = true) -> 55
-                    res.equipmentList != null && res.equipmentList.contains(q, ignoreCase = true) -> 35
+                    res.labName.equals(q, ignoreCase = true) -> 100
+                    res.labName.startsWith(q, ignoreCase = true) -> 90
+                    res.labName.contains(q, ignoreCase = true) -> 75
+                    res.department != null && res.department.contains(q, ignoreCase = true) -> 55
+                    res.roomNo.contains(q, ignoreCase = true) -> 45
                     else -> 0
                 }
             }
-            is UnifiedSearchResult.AmenityResult -> {
+            is UnifiedSearchResult.EquipmentResult -> {
                 when {
-                    res.name.equals(q, ignoreCase = true) -> 100
-                    res.name.startsWith(q, ignoreCase = true) -> 90
-                    res.name.contains(q, ignoreCase = true) -> 75
-                    res.category.displayName.contains(q, ignoreCase = true) -> 60
-                    res.locationDescription.contains(q, ignoreCase = true) -> 50
+                    res.equipmentName.equals(q, ignoreCase = true) -> 100
+                    res.equipmentName.startsWith(q, ignoreCase = true) -> 85
+                    res.equipmentName.contains(q, ignoreCase = true) -> 65
+                    res.parentLabName != null && res.parentLabName.contains(q, ignoreCase = true) -> 50
+                    res.roomNo.contains(q, ignoreCase = true) -> 40
                     else -> 0
                 }
             }
@@ -224,11 +228,26 @@ class SearchRepositoryImpl(
                     else -> 0
                 }
             }
-            is UnifiedSearchResult.EquipmentResult -> {
+            is UnifiedSearchResult.AmenityResult -> {
                 when {
-                    res.equipmentName.equals(q, ignoreCase = true) -> 100
-                    res.equipmentName.startsWith(q, ignoreCase = true) -> 80
-                    res.equipmentName.contains(q, ignoreCase = true) -> 60
+                    res.name.equals(q, ignoreCase = true) -> 100
+                    res.name.startsWith(q, ignoreCase = true) -> 90
+                    res.name.contains(q, ignoreCase = true) -> 75
+                    res.category.displayName.contains(q, ignoreCase = true) -> 60
+                    res.locationDescription.contains(q, ignoreCase = true) -> 50
+                    else -> 0
+                }
+            }
+            is UnifiedSearchResult.RoomResult -> {
+                val cleanRoom = res.roomNo.replace("-", "").uppercase()
+                when {
+                    res.roomNo.equals(q, ignoreCase = true) || cleanRoom == normQ -> 100
+                    res.roomNo.startsWith(q, ignoreCase = true) || cleanRoom.startsWith(normQ) -> 85
+                    res.roomNo.contains(q, ignoreCase = true) || cleanRoom.contains(normQ) -> 65
+                    res.blockId.contains(q, ignoreCase = true) -> 45
+                    res.roomType.contains(q, ignoreCase = true) -> 40
+                    res.facultyName != null && res.facultyName.contains(q, ignoreCase = true) -> 55
+                    res.equipmentList != null && res.equipmentList.contains(q, ignoreCase = true) -> 35
                     else -> 0
                 }
             }

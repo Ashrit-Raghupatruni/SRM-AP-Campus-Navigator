@@ -174,12 +174,12 @@ fun FloorExplorerSheet(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Room Type Filters: All, Classrooms, Cabins, Labs, Special
+                // Room Type Filters: Faculty Cabins, Labs, Special
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(listOf("All", "Classroom", "Cabin", "Lab", "Library", "Theatre", "Wellness", "Gym")) { filter ->
+                    items(listOf("All", "Cabin", "Lab", "Research", "Library", "Facility")) { filter ->
                         val isSel = filter == selectedRoomTypeFilter
                         Surface(
                             shape = RoundedCornerShape(16.dp),

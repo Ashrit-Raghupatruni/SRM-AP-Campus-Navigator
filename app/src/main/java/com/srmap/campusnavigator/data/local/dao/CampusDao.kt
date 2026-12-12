@@ -125,4 +125,66 @@ interface CampusDao {
 
     @Query("SELECT * FROM equipment ORDER BY name ASC")
     suspend fun getAllEquipment(): List<EquipmentEntity>
+
+    // --- Destination & Contribution Management ---
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDestinations(destinations: List<DestinationEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDestination(destination: DestinationEntity)
+
+    @Query("SELECT * FROM destinations WHERE id = :id LIMIT 1")
+    suspend fun getDestinationById(id: String): DestinationEntity?
+
+    @Query("SELECT * FROM destinations ORDER BY name ASC")
+    suspend fun getAllDestinations(): List<DestinationEntity>
+
+    @Query("SELECT * FROM destinations WHERE type = :type ORDER BY name ASC")
+    suspend fun getDestinationsByType(type: String): List<DestinationEntity>
+
+    @Query("""
+        SELECT * FROM destinations 
+        WHERE (name LIKE '%' || :query || '%' 
+           OR department LIKE '%' || :query || '%' 
+           OR cabinOrRoom LIKE '%' || :query || '%' 
+           OR buildingName LIKE '%' || :query || '%')
+           AND (:typeFilter IS NULL OR type = :typeFilter)
+        ORDER BY 
+            CASE 
+                WHEN status = 'VERIFIED' THEN 1
+                WHEN status = 'PENDING' THEN 2
+                ELSE 3
+            END,
+            name ASC
+        LIMIT 50
+    """)
+    suspend fun searchDestinations(query: String, typeFilter: String? = null): List<DestinationEntity>
+
+    @Query("UPDATE destinations SET status = :status, buildingId = :buildingId, buildingName = :buildingName, floor = :floor, cabinOrRoom = :cabinOrRoom, nearbyLandmark = :nearbyLandmark, graphNodeId = :graphNodeId, latitude = :latitude, longitude = :longitude, lastUpdated = :timestamp WHERE id = :id")
+    suspend fun updateDestinationLocation(
+        id: String,
+        status: String,
+        buildingId: String?,
+        buildingName: String?,
+        floor: Int?,
+        cabinOrRoom: String?,
+        nearbyLandmark: String?,
+        graphNodeId: String?,
+        latitude: Double?,
+        longitude: Double?,
+        timestamp: Long = System.currentTimeMillis()
+    )
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOfflineContribution(contribution: OfflineContributionEntity): Long
+
+    @Query("SELECT * FROM offline_contributions WHERE syncStatus = 'QUEUED' ORDER BY submittedAt ASC")
+    suspend fun getQueuedContributions(): List<OfflineContributionEntity>
+
+    @Query("UPDATE offline_contributions SET syncStatus = :syncStatus WHERE localId = :localId")
+    suspend fun updateContributionSyncStatus(localId: Long, syncStatus: String)
+
+    @Query("SELECT COUNT(*) FROM destinations")
+    suspend fun getDestinationCount(): Int
 }

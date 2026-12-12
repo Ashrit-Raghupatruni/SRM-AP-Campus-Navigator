@@ -29,6 +29,7 @@ const SEED_EQUIPMENT_CATALOG: Array<{
   department: string;
   parentLabId?: string;
 }> = [
+  /* Commented out per user request
   {
     id: 'eq_scanning_electron_microscope',
     name: 'Scanning Electron Microscope (SEM)',
@@ -59,6 +60,7 @@ const SEED_EQUIPMENT_CATALOG: Array<{
     equipmentType: 'Structural & Tensile Testing',
     department: 'Civil & Mechanical Engineering',
   },
+  */
 ];
 
 function slugifyId(prefix: string, raw: string): string {

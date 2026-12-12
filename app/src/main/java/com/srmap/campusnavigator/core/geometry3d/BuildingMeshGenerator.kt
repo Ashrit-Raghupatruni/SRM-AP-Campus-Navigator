@@ -37,8 +37,8 @@ object BuildingMeshGenerator {
             return GangaBlockMeshGenerator.generateMesh()
         }
 
-        // High-Fidelity Architectural Reconstruction for Vedavathi Boys' Hostel (srmap_bldg_14) - 15 Floors U-Courtyard
-        if (!isHighlighted && (building.id == "srmap_bldg_14" || building.name.contains("Vedavathi", ignoreCase = true))) {
+        // High-Fidelity Architectural Reconstruction for Vedavathi & Teesta Boys' Hostel (srmap_bldg_14, srmap_bldg_31) - 15 Floors U-Courtyard
+        if (!isHighlighted && (building.id in listOf("srmap_bldg_14", "srmap_bldg_31") || building.name.contains("Vedavathi", ignoreCase = true) || building.name.contains("Teesta", ignoreCase = true))) {
             return VedavathiBlockMeshGenerator.generateMesh()
         }
 
@@ -47,14 +47,16 @@ object BuildingMeshGenerator {
             return AnnapurnaMessMeshGenerator.generateMesh()
         }
 
-        // High-Fidelity Architectural Reconstruction for 9-story modular hostel blocks (Yamuna, Narmada, Godavari, Krishna, Kaveri)
+        // High-Fidelity Architectural Reconstruction for 9-story modular hostel blocks (Yamuna, Narmada, Godavari, Krishna, Kaveri, Brahmaputra, Saraswathi)
         if (!isHighlighted && (
-            building.id in listOf("srmap_bldg_1", "srmap_bldg_2", "srmap_bldg_3", "srmap_bldg_4", "srmap_bldg_5", "srmap_bldg_6") ||
+            building.id in listOf("srmap_bldg_1", "srmap_bldg_2", "srmap_bldg_3", "srmap_bldg_4", "srmap_bldg_5", "srmap_bldg_6", "srmap_bldg_29", "srmap_bldg_32") ||
             building.name.contains("Yamuna", ignoreCase = true) ||
             building.name.contains("Narmada", ignoreCase = true) ||
             building.name.contains("Godavari", ignoreCase = true) ||
             building.name.contains("Krishna", ignoreCase = true) ||
-            building.name.contains("Kaveri", ignoreCase = true)
+            building.name.contains("Kaveri", ignoreCase = true) ||
+            building.name.contains("Brahmaputra", ignoreCase = true) ||
+            building.name.contains("Saraswathi", ignoreCase = true)
         )) {
             return HostelBlockMeshGenerator.generateMesh(building)
         }

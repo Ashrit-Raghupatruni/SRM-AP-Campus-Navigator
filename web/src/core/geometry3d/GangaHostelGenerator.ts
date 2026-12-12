@@ -74,7 +74,8 @@ export class GangaHostelGenerator {
     // Horizontal White Slab Eyebrows for Podium Floors
     for (let f = 1; f <= 5; f++) {
       const y = PILOTIS_H + (f / 5) * (PODIUM_H - PILOTIS_H);
-      const slab = createBoxMesh(MIN_X - 0.6, MAX_X + 0.6, y - 0.3, y, MIN_Z - 0.6, MAX_Z + 0.6, COLOR_WHITE_SLAB, 0.3, 0.1);
+      const topY = f === 5 ? y + 0.15 : y;
+      const slab = createBoxMesh(MIN_X - 0.6, MAX_X + 0.6, y - 0.3, topY, MIN_Z - 0.6, MAX_Z + 0.6, COLOR_WHITE_SLAB, 0.3, 0.1);
       group.add(slab);
 
       // Podium Windows on East and South Facades
