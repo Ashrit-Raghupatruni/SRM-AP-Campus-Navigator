@@ -266,9 +266,11 @@ Detailed technical specifications and GIS audit reports:
 ---
 
 ## 📝 Recent Campus & UI Updates
-- **Vedavathi Fountain**: Repositioned the oval water fountain with central rock, water jet, and 6 animated swimming ducks to `(59.0, -42.0)` in the landscaped rectangle east of Vedavathi Boys' Hostel.
-- **Ganga Hostel Podiums**: Fixed roof/podium z-fighting on the 36-floor Ganga Hostel towers.
-- **Directory & Search UI**: Streamlined `SearchModal` and `App.tsx` category chips to focus on campus blocks and locations.
+- **Next.js + Three.js Upgrade (`web-next/`)**: Added Next.js 16 App Router frontend with `transpilePackages: ["three"]`, `/api/destinations` Neon PostgreSQL route handler, and responsive Desktop & Mobile UI/UX (`touch-action: none` map canvas, mobile category dropdown, bottom-sheet detail card).
+- **Sports Complex & Food Court**: Added Tennis Area, Cricket Warm-Up Area, 2 Volleyball Courts, 3 Cricket Practice Nets, Food Court (Domino's, Belgian Waffle, Paradise, Baskin Robbins, Total Fresh), Cricket Pitch circle, and Football Ground with 8 evening/night floodlights in `SportsAndFoodCourtGenerator.ts`.
+- **Flag Park Redesign**: Updated `FlagAndParkingGenerator.ts` with the octagonal Flag Plaza, interior walkway grid, 4 diamond spine islands with flanking bays & lamp posts, 2 diagonal cross-paths, sculpted grass berms, and perimeter trees.
+- **QGIS Room & Cabin Seeding**: Added `server/scripts/seed_qgis_rooms.ts` to import all 581 QGIS point locations from `srmap_rooms_all.geojson` into Neon `campus_destinations`, keeping only Dr. Murali Krishna Enduri's faculty details.
+- **Vedavathi Fountain & Ganga Hostel**: Repositioned the Vedavathi fountain to `(59.0, -42.0)` and fixed Ganga Hostel podium z-fighting.
 
 ---
 

@@ -155,68 +155,123 @@ export class FlagAndParkingGenerator {
       group.add(strip);
     };
 
-    addWalkStrip(5.0, 435.0, -84.5, 350.0, 4.6);
-    addWalkStrip(-82.0, 452.0, 5.5, 364.0, 3.2);
-    // Extended cross-paths connecting Flag Park to main perimeter walking areas
-    addWalkStrip(-104.0, 398.0, 4.0, 398.0, 3.2);
-    addWalkStrip(-104.0, 428.0, 4.0, 428.0, 3.2);
+    const spineX1 = -66.0, spineZ1 = 376.0;
+    const spineX2 = 5.0, spineZ2 = 435.0;
+    addWalkStrip(spineX1, spineZ1, spineX2, spineZ2, 4.6);
 
-    // Sloped concrete & grass seating berms flanking the Flag Park promenade
-    const bermMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
-    for (const side of [-1, 1]) {
-      const berm = new THREE.Mesh(new THREE.BoxGeometry(34.0, 1.4, 4.5), bermMat);
-      berm.position.set(-42.0 + side * 14.0, 0.7, 405.0 - side * 10.0);
-      berm.rotation.y = Math.PI / 4;
-      berm.rotation.z = side * 0.18;
-      berm.castShadow = true;
+    // 2 Diagonal Cross-Walkways matching satellite reference
+    addWalkStrip(-96.0, 424.0, -2.0, 366.0, 3.0);
+    addWalkStrip(-78.0, 456.0, 4.0, 402.0, 3.0);
+
+    // Octagonal Flag Plaza at (-66.0, 376.0)
+    const plazaBorderMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 });
+    const plazaBorder = new THREE.Mesh(new THREE.CylinderGeometry(20.5, 21.8, 0.42, 8), plazaBorderMat);
+    plazaBorder.position.set(-66.0, 0.21, 376.0);
+    plazaBorder.rotation.y = Math.PI / 8;
+    plazaBorder.receiveShadow = true;
+    plazaBorder.castShadow = true;
+    group.add(plazaBorder);
+
+    const plazaGrass = new THREE.Mesh(new THREE.CylinderGeometry(18.8, 18.8, 0.08, 8), grassMat);
+    plazaGrass.position.set(-66.0, 0.43, 376.0);
+    plazaGrass.rotation.y = Math.PI / 8;
+    plazaGrass.receiveShadow = true;
+    group.add(plazaGrass);
+
+    // Interior concrete walkway grid inside the Octagonal Flag Plaza
+    for (let i = 0; i < 8; i++) {
+      const a1 = (i * Math.PI) / 4 + Math.PI / 8;
+      const a2 = ((i + 1) * Math.PI) / 4 + Math.PI / 8;
+      const rRing = 16.8;
+      addWalkStrip(
+        -66.0 + Math.cos(a1) * rRing,
+        376.0 + Math.sin(a1) * rRing,
+        -66.0 + Math.cos(a2) * rRing,
+        376.0 + Math.sin(a2) * rRing,
+        2.4,
+        0.48
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 4;
+      addWalkStrip(
+        -66.0 - Math.cos(a) * 16.8,
+        376.0 - Math.sin(a) * 16.8,
+        -66.0 + Math.cos(a) * 16.8,
+        376.0 + Math.sin(a) * 16.8,
+        1.8,
+        0.48
+      );
+    }
+
+    // Sculpted low-profile green grass berms in the lawn quadrants
+    for (const [bx, bz, bw, bd, brot] of [
+      [-52.0, 412.0, 26.0, 12.0, 0.55],
+      [-26.0, 392.0, 26.0, 12.0, 0.55],
+      [-34.0, 434.0, 22.0, 10.0, 0.55],
+      [-12.0, 416.0, 20.0, 10.0, 0.55],
+    ] as [number, number, number, number, number][]) {
+      const berm = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.75, bd), grassMat);
+      berm.position.set(bx, 0.35, bz);
+      berm.rotation.y = brot;
+      berm.rotation.z = 0.04;
       berm.receiveShadow = true;
       group.add(berm);
     }
 
-    // Opposite-facing triangular sitting areas in the center
-    const triSeatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
-    for (const [tx, tz, rot] of [
-      [-36.0, 412.0, 0.4],
-      [-28.0, 398.0, Math.PI + 0.4],
-    ] as [number, number, number][]) {
-      const tri = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.75, 3), triSeatMat);
-      tri.position.set(tx, 0.42, tz);
-      tri.rotation.y = rot;
-      tri.castShadow = true;
-      group.add(tri);
-    }
-
-    // Tall black lamp posts with circular glowing ring heads along Flag Park promenade
+    // 4 Diamond Planter / Lamp-Post Islands + Flanking Paved Bays along the Central Spine
     const ringPoleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
     const ringGlowMat = new THREE.MeshStandardMaterial({
       color: 0xfef08a,
       emissive: 0xfffbeb,
       emissiveIntensity: isNight ? 1.5 : 0.4,
     });
-    for (const [lx, lz] of [
-      [-18.0, 416.0],
-      [-32.0, 405.0],
-      [-48.0, 391.0],
-      [-60.0, 381.0],
-    ] as [number, number][]) {
+    const diamondMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.85 });
+
+    for (const t of [0.28, 0.47, 0.66, 0.85]) {
+      const ix = spineX1 + (spineX2 - spineX1) * t;
+      const iz = spineZ1 + (spineZ2 - spineZ1) * t;
+
+      // Flanking semi-circular paved bays
+      const bay = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.08, 16), stoneWalkMat);
+      bay.position.set(ix, 0.11, iz);
+      bay.receiveShadow = true;
+      group.add(bay);
+
+      // Central diamond planter base
+      const diamond = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.7), diamondMat);
+      diamond.position.set(ix, 0.22, iz);
+      diamond.rotation.y = Math.PI / 4;
+      diamond.castShadow = true;
+      group.add(diamond);
+
+      // Lamp post
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 7.5, 8), ringPoleMat);
-      pole.position.set(lx, 3.75, lz);
+      pole.position.set(ix, 3.75, iz);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.09, 8, 24), ringGlowMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(lx, 7.6, lz);
+      ring.position.set(ix, 7.6, iz);
       group.add(pole, ring);
     }
 
-    // Diamond/Octagonal Paved Nodes along the Flag Park axis
-    for (const [nx, nz, r] of [
-      [-12.0, 421.0, 4.2],
-      [-32.0, 405.0, 6.2],
-      [-50.0, 389.5, 4.2],
-    ] as [number, number, number][]) {
-      const node = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, 0.14, 8), plazaGraniteMat);
-      node.position.set(nx, 0.12, nz);
-      node.receiveShadow = true;
-      group.add(node);
+    // Perimeter ornamental trees around Octagonal Plaza & Flag Park edges
+    const flagTreeLeafMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.85 });
+    const flagTreeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+    const addFlagTree = (tx: number, tz: number, s = 1.0) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.2 * s, 1.4 * s, 6), flagTreeTrunkMat);
+      trunk.position.set(tx, 0.7 * s, tz);
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * s, 1), flagTreeLeafMat);
+      crown.position.set(tx, 2.0 * s, tz);
+      crown.castShadow = true;
+      group.add(trunk, crown);
+    };
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      addFlagTree(-66.0 + Math.cos(a) * 23.0, 376.0 + Math.sin(a) * 23.0, 0.85);
+    }
+    for (let i = 0; i < 6; i++) {
+      addFlagTree(-40.0 + i * 7.5, 355.0 + i * 2.0, 0.9);
+      addFlagTree(-2.0, 374.0 + i * 11.0, 1.05);
     }
 
     // Monumental Stepped Circular Flag Pedestal at (-66.0, 376.0)

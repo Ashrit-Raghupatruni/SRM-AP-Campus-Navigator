@@ -6,6 +6,7 @@ import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuild
 import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
 import { Gate1EntranceGenerator } from '../../core/geometry3d/Gate1EntranceGenerator';
 import { CampusLandmarksGenerator } from '../../core/geometry3d/CampusLandmarksGenerator';
+import { SportsAndFoodCourtGenerator } from '../../core/geometry3d/SportsAndFoodCourtGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
 import { UserLocation } from '../../core/geolocation';
 export type { CampusLabel };
@@ -1053,6 +1054,9 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     const gate1Result = Gate1EntranceGenerator.generate(solarInfo.isNight);
     gate1GroupRef.current = gate1Result.group;
     scene.add(gate1Result.group);
+
+    // Sports Complex (Tennis, Cricket, Volleyball, Practice Nets, Football + Floodlights) & Food Court
+    scene.add(SportsAndFoodCourtGenerator.generate(solarInfo.isNight));
     windowPanelsRef.current.push(...gate1Result.windows);
 
     // Basketball Court, Roadside Median, Vedavathi Fountain & Ducks, Mess Lawn
