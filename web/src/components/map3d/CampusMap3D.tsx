@@ -31,6 +31,7 @@ interface CampusMap3DProps {
   isWalkMode: boolean;
   walkPov: '1st' | '3rd';
   isAngleLocked: boolean;
+  is2DLocked?: boolean;
   currentUserLocation?: UserLocation | null;
   onSelectBuilding: (name: string, feature: any) => void;
   onLabelsUpdate?: (labels: CampusLabel[]) => void;
@@ -103,6 +104,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       isWalkMode,
       walkPov,
       isAngleLocked,
+      is2DLocked = false,
       currentUserLocation = null,
       onSelectBuilding,
       onLabelsUpdate,
@@ -156,7 +158,20 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   const walkPovRef = useRef(walkPov);
   walkPovRef.current = walkPov;
   const isAngleLockedRef = useRef(isAngleLocked);
-  isAngleLockedRef.current = isAngleLocked;
+  isAngleLockedRef.current = isAngleLocked || is2DLocked;
+
+  useEffect(() => {
+    if (is2DLocked) {
+      aerialAngleRef.current.phi = 0.02;
+      aerialAngleRef.current.theta = 0;
+      aerialAngleRef.current.radius = 460;
+      panOffsetRef.current.x = 20;
+      panOffsetRef.current.z = 120;
+    } else {
+      aerialAngleRef.current.phi = 0.92;
+      aerialAngleRef.current.radius = 240;
+    }
+  }, [is2DLocked]);
 
   // Virtual D-pad button controls state (Front/Back/Left/Right)
   const virtualWalkControlsRef = useRef<{ front: boolean; back: boolean; left: boolean; right: boolean }>({
@@ -855,7 +870,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
           projectedLabels.push({
             id: item.id,
-            name: item.name,
+            name: item.name.replace(/\s*\([^)]*\)/g, '').trim(),
             category: item.category,
             color: item.color,
             x: item.pos.x,

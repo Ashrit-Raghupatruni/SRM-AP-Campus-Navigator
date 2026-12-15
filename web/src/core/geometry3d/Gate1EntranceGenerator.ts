@@ -307,13 +307,13 @@ export class Gate1EntranceGenerator {
       group.add(gateGlow);
     }
 
-    group.userData = { name: 'Main Entrance (Gate 1)', floors: 2 };
+    group.userData = { name: 'Gate 1', floors: 2 };
 
     return {
       group,
       windows,
       labelPos: new THREE.Vector3(GATE_X, 24.5, GATE_Z),
-      name: 'Main Entrance (Gate 1)',
+      name: 'Gate 1',
       category: 'Entrance',
       color: '#a61b35',
       floors: 2,

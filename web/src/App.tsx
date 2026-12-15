@@ -397,7 +397,7 @@ export default function App() {
     <div className="relative w-screen h-screen overflow-hidden touch-none overscroll-none font-sans select-none bg-[#040810] text-slate-100">
       {/* 2D or 3D Map Viewport */}
       <div className="absolute inset-0">
-        <div className={viewMode === '3D' ? 'w-full h-full' : 'hidden'}>
+        <div className="w-full h-full">
           <Suspense fallback={<CampusEngineLoading status={loadingStatus} />}>
             <LazyCampusMap3D
               ref={map3DRef}
@@ -412,40 +412,13 @@ export default function App() {
               isWalkMode={isWalkMode}
               walkPov={walkPov}
               isAngleLocked={isAngleLocked}
+              is2DLocked={viewMode === '2D'}
               currentUserLocation={currentUserLocation}
               onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
               onLabelsUpdate={setCampusLabels}
             />
           </Suspense>
         </div>
-        {viewMode === '2D' && (
-          <CampusMap2D
-            ref={map2DRef}
-            buildingsGeoJSON={buildingsData}
-            pathsGeoJSON={pathsData}
-            roadsGeoJSON={roadsData}
-            groundsGeoJSON={groundsData}
-            facilitiesGeoJSON={null}
-            sportsGeoJSON={sportsData}
-            roomsGeoJSON={roomsData}
-            selectedFloor={selectedFloor}
-            activeRoute={activeRoute}
-            isNight={solarInfo.isNight}
-            selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
-            showLabels={showLabels}
-            verifiedDestinations={searchIndex.items.filter((i) => i.status === 'verified')}
-            currentUserLocation={currentUserLocation}
-            onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
-            onSelectRoom={(room) => navigateToLocation(room.lat, room.lng, room.roomNo || room.room_number || room.roomId)}
-            onRotationChange={setMap2DRotation}
-            onMapClick={(lat, lng) => {
-              if (isPickingMapPin) {
-                setPinnedCoords({ lat, lng });
-                setIsPickingMapPin(false);
-              }
-            }}
-          />
-        )}
       </div>
 
       {/* Floating 3D Building Pills across 3D screen space */}
@@ -569,14 +542,6 @@ export default function App() {
             {showLabels ? <EyeOff className="w-4 h-4 text-slate-300" /> : <Eye className="w-4 h-4 text-amber-400" />}
             <span className="hidden sm:inline">{showLabels ? 'Hide Labels' : 'Show Labels'}</span>
           </button>
-
-          <button
-            onClick={() => setIsAdminReviewOpen(true)}
-            className="hidden md:flex p-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-teal-400 text-teal-400 transition-all shadow-lg cursor-pointer"
-            title="Admin Location Verification Queue"
-          >
-            <Shield className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Mobile Collapsible Dropdown Panel */}
@@ -623,115 +588,174 @@ export default function App() {
                 {showLabels ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>{showLabels ? 'Hide Labels' : 'Show Labels'}</span>
               </button>
-              <button
-                onClick={() => {
-                  setIsAdminReviewOpen(true);
-                  setIsMobileMenuOpen(false);
-                }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/80 text-xs font-bold text-teal-400"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </button>
-            </div>
-            <div className="border-t border-slate-800 pt-2 flex flex-wrap gap-1.5">
-              {categories.map((cat) => (
-                <button
-                  key={cat.name}
-                  onClick={() => {
-                    setActiveFilter(cat.name);
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${
-                    activeFilter === cat.name
-                      ? 'bg-amber-500 text-slate-950 border-amber-400'
-                      : 'bg-slate-800/70 text-slate-300 border-slate-700/60'
-                  }`}
-                >
-                  {cat.name !== 'All' && (
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
-                  )}
-                  <span>{cat.name}</span>
-                </button>
-              ))}
             </div>
           </div>
         )}
-
-        {/* Category Filter Pills (Moved directly below search bar, replacing Faculty/Labs/Equipment buttons) */}
-        <div className="hidden md:flex items-center gap-1.5 overflow-x-auto max-w-[calc(100vw-2rem)] py-0.5 scrollbar-none">
-          {categories.map((cat) => (
-            <button
-              key={cat.name}
-              onClick={() => setActiveFilter(cat.name)}
-              className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap backdrop-blur-xl border ${
-                activeFilter === cat.name
-                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md font-extrabold'
-                  : 'bg-[#0b1324]/85 text-slate-300 border-slate-700/60 hover:bg-slate-800/80'
-              }`}
-            >
-              {cat.name !== 'All' && (
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
-              )}
-              <span>{cat.name}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* Right-Side Map Controls in 2D Mode (Zoom, Compass, Recenter) & Contextual Floor Selector */}
-      {viewMode === '2D' && (
-        <div className="absolute right-4 top-40 z-40 flex flex-col items-end gap-2.5 pointer-events-auto">
-          <div className="flex flex-col bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 rounded-2xl shadow-2xl p-1 gap-1">
+      {/* Mobile-Only Reference Wireframe Bottom Dock (Premium Glass) */}
+      <div className="flex md:hidden flex-col gap-2.5 absolute inset-x-0 bottom-0 z-40 bg-[#0b1324]/65 backdrop-blur-2xl border-t border-white/15 px-3.5 py-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] pointer-events-auto">
+        {isWalkMode ? (
+          <div className="flex items-center justify-between gap-3">
+            {/* Left: 1st POV & 3rd POV */}
+            <div className="flex flex-1 flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setWalkPov('1st')}
+                className={`w-full rounded-2xl border px-4 py-2.5 text-sm font-bold shadow transition ${
+                  walkPov === '1st'
+                    ? 'border-teal-400 bg-teal-500/90 text-slate-950'
+                    : 'border-white/15 bg-white/10 text-slate-100'
+                }`}
+              >
+                1st POV
+              </button>
+              <button
+                type="button"
+                onClick={() => setWalkPov('3rd')}
+                className={`w-full rounded-2xl border px-4 py-2.5 text-sm font-bold shadow transition ${
+                  walkPov === '3rd'
+                    ? 'border-teal-400 bg-teal-500/90 text-slate-950'
+                    : 'border-white/15 bg-white/10 text-slate-100'
+                }`}
+              >
+                3rd POV
+              </button>
+            </div>
+
+            {/* Right: Arrow D-Pad */}
+            <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-xl select-none">
+              <div />
+              <button
+                type="button"
+                onPointerDown={() => map3DRef.current?.setWalkControl('front', true)}
+                onPointerUp={() => map3DRef.current?.setWalkControl('front', false)}
+                onPointerLeave={() => map3DRef.current?.setWalkControl('front', false)}
+                onPointerCancel={() => map3DRef.current?.setWalkControl('front', false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white active:bg-teal-500 active:text-slate-950"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </button>
+              <div />
+              <button
+                type="button"
+                onPointerDown={() => map3DRef.current?.setWalkControl('left', true)}
+                onPointerUp={() => map3DRef.current?.setWalkControl('left', false)}
+                onPointerLeave={() => map3DRef.current?.setWalkControl('left', false)}
+                onPointerCancel={() => map3DRef.current?.setWalkControl('left', false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white active:bg-teal-500 active:text-slate-950"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={() => map3DRef.current?.setWalkControl('back', true)}
+                onPointerUp={() => map3DRef.current?.setWalkControl('back', false)}
+                onPointerLeave={() => map3DRef.current?.setWalkControl('back', false)}
+                onPointerCancel={() => map3DRef.current?.setWalkControl('back', false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white active:bg-teal-500 active:text-slate-950"
+              >
+                <ArrowDown className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={() => map3DRef.current?.setWalkControl('right', true)}
+                onPointerUp={() => map3DRef.current?.setWalkControl('right', false)}
+                onPointerLeave={() => map3DRef.current?.setWalkControl('right', false)}
+                onPointerCancel={() => map3DRef.current?.setWalkControl('right', false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white active:bg-teal-500 active:text-slate-950"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-1 flex-col gap-2">
             <button
-              onClick={() => map2DRef.current?.zoomIn()}
-              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-amber-400 transition-colors cursor-pointer"
-              title="Zoom in"
+              type="button"
+              onClick={() => {
+                setSearchCategory('faculty');
+                setIsSearchOpen(true);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xl px-4 py-2.5 text-sm font-bold text-slate-100 shadow-lg transition hover:border-emerald-400/60 active:scale-[0.99]"
             >
-              <Plus className="w-4 h-4" />
+              <User className="h-4 w-4 text-emerald-400" />
+              <span>Search Faculty</span>
             </button>
             <button
-              onClick={() => map2DRef.current?.zoomOut()}
-              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-amber-400 transition-colors cursor-pointer"
-              title="Zoom out"
+              type="button"
+              onClick={() => {
+                setSearchCategory('all');
+                setIsSearchOpen(true);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xl px-4 py-2.5 text-sm font-bold text-slate-100 shadow-lg transition hover:border-amber-400/60 active:scale-[0.99]"
             >
-              <Minus className="w-4 h-4" />
-            </button>
-            <div className="h-px bg-slate-800 mx-1" />
-            <button
-              onClick={() => map2DRef.current?.toggleRotation()}
-              className="p-2 rounded-xl text-slate-200 hover:bg-slate-800 hover:text-sky-400 transition-colors cursor-pointer"
-              title="Toggle Compass Orientation (Landscape / North-up)"
-            >
-              <Compass
-                className="w-4 h-4 transition-transform duration-300"
-                style={{ transform: `rotate(${(map2DRotation * 180) / Math.PI}deg)` }}
-              />
-            </button>
-            <button
-              onClick={() => map2DRef.current?.recenter()}
-              className="p-2 rounded-xl text-amber-400 hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Recenter campus"
-            >
-              <Crosshair className="w-4 h-4" />
+              <Search className="h-4 w-4 text-amber-400" />
+              <span>Search Block</span>
             </button>
           </div>
 
-          {selectedBuilding && (
-            <FloorSelector
-              selectedFloor={selectedFloor}
-              onSelectFloor={setSelectedFloor}
-              floors={Array.from(
-                { length: getBuildingFloors(selectedBuilding.name) },
-                (_, i) => getBuildingFloors(selectedBuilding.name) - i
-              )}
-            />
-          )}
+          <button
+            type="button"
+            onClick={() => setViewMode(viewMode === '3D' ? '2D' : '3D')}
+            className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border-2 backdrop-blur-xl text-sm font-bold shadow-2xl transition ${
+              viewMode === '2D'
+                ? 'border-amber-400 bg-amber-500/90 text-slate-950'
+                : 'border-white/20 bg-white/10 text-white hover:border-amber-400/60'
+            }`}
+          >
+            {viewMode === '2D' ? <MapIcon className="h-4 w-4" /> : <Box className="h-4 w-4 text-amber-400" />}
+            <span>{viewMode === '2D' ? '2D' : '3D'}</span>
+            <span className="text-[10px] font-medium opacity-80">{viewMode === '2D' ? 'Top-Down' : 'Free View'}</span>
+          </button>
         </div>
-      )}
+        )}
 
-      {/* Bottom Center Floating Controls (Time badge, Walk Mode with 1st/3rd POV, Recenter, 2D/3D, Lock angle) */}
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pointer-events-auto">
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => setIsTimePickerOpen(!isTimePickerOpen)}
+            className={`flex items-center justify-center gap-1.5 rounded-2xl border backdrop-blur-xl py-2 text-xs font-bold shadow transition ${
+              isTimePickerOpen
+                ? 'border-amber-400 bg-amber-500/90 text-slate-950'
+                : 'border-white/15 bg-white/10 text-slate-100'
+            }`}
+          >
+            <Clock className={`h-3.5 w-3.5 ${isTimePickerOpen ? 'text-slate-950' : 'text-amber-400'}`} />
+            <span>Timeline</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (viewMode === '2D') map2DRef.current?.recenter();
+              else {
+                setIsWalkMode(false);
+                window.location.reload();
+              }
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xl py-2 text-xs font-bold text-slate-100 shadow transition hover:border-amber-400/60"
+          >
+            <Crosshair className="h-3.5 w-3.5 text-amber-400" />
+            <span>Recenter</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsWalkMode(!isWalkMode)}
+            className={`flex items-center justify-center gap-1.5 rounded-2xl border backdrop-blur-xl py-2 text-xs font-bold shadow transition ${
+              isWalkMode
+                ? 'border-teal-400 bg-teal-500/90 text-slate-950'
+                : 'border-white/15 bg-white/10 text-slate-100'
+            }`}
+          >
+            <Footprints className={`h-3.5 w-3.5 ${isWalkMode ? 'text-slate-950' : 'text-teal-400'}`} />
+            <span>Walk</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Center Floating Controls (Desktop) */}
+      <div className="hidden md:flex absolute bottom-5 left-1/2 -translate-x-1/2 z-40 items-center gap-2 pointer-events-auto">
         {/* Time of Day Button */}
         <button
           onClick={() => setIsTimePickerOpen(!isTimePickerOpen)}
@@ -821,15 +845,6 @@ export default function App() {
           <Navigation className="w-4 h-4" />
         </button>
 
-        {/* Lock/Unlock Rotation */}
-        <button
-          onClick={() => setIsAngleLocked(!isAngleLocked)}
-          className="p-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:bg-slate-800 text-slate-300 transition-all shadow-2xl cursor-pointer"
-          title={isAngleLocked ? 'Unlock rotation' : 'Lock rotation'}
-        >
-          {isAngleLocked ? <Lock className="w-4 h-4 text-amber-400" /> : <Unlock className="w-4 h-4" />}
-        </button>
-
         {/* 2D / 3D Mode Toggle Switch */}
         <button
           onClick={() => setViewMode(viewMode === '3D' ? '2D' : '3D')}
@@ -849,9 +864,9 @@ export default function App() {
         </button>
       </div>
 
-      {/* On-Screen Walk D-Pad Controls (Front / Left / Right / Back along paths) */}
+      {/* On-Screen Walk D-Pad Controls (Desktop) */}
       {viewMode === '3D' && isWalkMode && (
-        <div className="absolute bottom-6 left-6 z-40 pointer-events-auto bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-2.5 shadow-2xl grid grid-cols-3 gap-1.5 select-none">
+        <div className="hidden md:grid absolute bottom-6 left-6 z-40 pointer-events-auto bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-2.5 shadow-2xl grid-cols-3 gap-1.5 select-none">
           <div />
           <button
             onPointerDown={() => map3DRef.current?.setWalkControl('front', true)}

@@ -1201,10 +1201,182 @@
       "geometry": {
         "type": "LineString",
         "coordinates": [
-          [80.5088441, 16.4642449],
-          [80.5086200, 16.4644000],
-          [80.5085270, 16.4644853],
-          [80.5082500, 16.4644853]
+          [
+            80.5088441,
+            16.4642449
+          ],
+          [
+            80.50862,
+            16.4644
+          ],
+          [
+            80.508527,
+            16.4644853
+          ],
+          [
+            80.50825,
+            16.4644853
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "Gate 1 Flag Park Connector"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.50712,
+            16.46018
+          ],
+          [
+            80.50689,
+            16.46018
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "CV Raman - Sports Ground Connector"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.50627,
+            16.46184
+          ],
+          [
+            80.50709,
+            16.46184
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "Ganga West Crosswalk"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.50675,
+            16.4638
+          ],
+          [
+            80.50675,
+            16.46368
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "Ganga Vedavathi Crosswalk"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.5072,
+            16.4638
+          ],
+          [
+            80.5072,
+            16.46368
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "SRM College Rd Crosswalk 1"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.50694,
+            16.463258
+          ],
+          [
+            80.50714,
+            16.463258
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "SRM College Rd Crosswalk 2"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.50694,
+            16.463814
+          ],
+          [
+            80.50714,
+            16.463814
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "North Plaza Crosswalk 3"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.507961,
+            16.46429
+          ],
+          [
+            80.507961,
+            16.46458
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "footway",
+        "name": "North Plaza Crosswalk 4"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            80.508075,
+            16.46429
+          ],
+          [
+            80.508075,
+            16.46458
+          ]
         ]
       }
     }

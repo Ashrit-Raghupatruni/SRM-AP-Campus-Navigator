@@ -178,19 +178,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               <X className="w-4 h-4" />
             </button>
           )}
-          {onAddNewDestination && (
-            <button
-              onClick={() => {
-                onClose();
-                onAddNewDestination();
-              }}
-              className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 cursor-pointer whitespace-nowrap"
-              title="Add a new Faculty, Lab, or Equipment to the database"
-            >
-              <MapPinPlus className="w-3.5 h-3.5" />
-              <span>Add New</span>
-            </button>
-          )}
           <button
             onClick={onClose}
             className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer"

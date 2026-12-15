@@ -266,6 +266,8 @@ Detailed technical specifications and GIS audit reports:
 ---
 
 ## 📝 Recent Campus & UI Updates
+- **Mobile-First Glassmorphic UI & 2D Top-Down View (`web/`)**: Added mobile-only glassmorphic bottom dock (`Search Faculty`, `Search Block`, circular `3D/2D` toggle, `Timeline`, `Recenter`, `Walk` with `1st POV` / `3rd POV` + D-pad), smooth animated 3D-to-2D top-down camera transition, and stripped `(15F)`/`(36F)` floor tags from building labels.
+- **Pedestrian Network (`paths.geojson`)**: Added `Gate 1 Flag Park Connector`, `CV Raman - Sports Ground Connector`, `Ganga West Crosswalk`, `Ganga Vedavathi Crosswalk`, `SRM College Rd Crosswalk 1 & 2`, and `North Plaza Crosswalk 3 & 4`.
 - **Next.js + Three.js Upgrade (`web-next/`)**: Added Next.js 16 App Router frontend with `transpilePackages: ["three"]`, `/api/destinations` Neon PostgreSQL route handler, and responsive Desktop & Mobile UI/UX (`touch-action: none` map canvas, mobile category dropdown, bottom-sheet detail card).
 - **Sports Complex & Food Court**: Added Tennis Area, Cricket Warm-Up Area, 2 Volleyball Courts, 3 Cricket Practice Nets, Food Court (Domino's, Belgian Waffle, Paradise, Baskin Robbins, Total Fresh), Cricket Pitch circle, and Football Ground with 8 evening/night floodlights in `SportsAndFoodCourtGenerator.ts`.
 - **Flag Park Redesign**: Updated `FlagAndParkingGenerator.ts` with the octagonal Flag Plaza, interior walkway grid, 4 diamond spine islands with flanking bays & lamp posts, 2 diagonal cross-paths, sculpted grass berms, and perimeter trees.
