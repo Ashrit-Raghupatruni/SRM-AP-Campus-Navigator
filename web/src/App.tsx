@@ -594,7 +594,7 @@ export default function App() {
       </div>
 
       {/* Mobile-Only Reference Wireframe Bottom Dock (Premium Glass) */}
-      <div className="flex md:hidden flex-col gap-1.5 absolute inset-x-0 bottom-0 z-40 bg-[#0b1324]/75 backdrop-blur-2xl border-t border-white/15 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.45)] pointer-events-auto">
+      <div className="flex md:hidden flex-col gap-1.5 absolute inset-x-0 bottom-0 z-40 bg-[#0b1324]/80 backdrop-blur-2xl border-t border-white/15 px-3 pt-2 pb-12 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] pointer-events-auto">
         {isWalkMode ? (
           <div className="flex items-center justify-between gap-3">
             {/* Left: 1st POV & 3rd POV */}
