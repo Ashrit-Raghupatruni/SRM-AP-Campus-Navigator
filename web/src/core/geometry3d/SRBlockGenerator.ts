@@ -98,6 +98,9 @@ export class SRBlockGenerator {
       roughness: 0.8,
       metalness: 0.05,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
 
     // 1. Build Exact 2D Polygon Floor Slabs (Perkins+Will Ribbon Slabs)

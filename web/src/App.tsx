@@ -953,6 +953,20 @@ export default function App() {
       <SearchModal
         isOpen={isSearchOpen}
         initialCategory={searchCategory}
+        blocks={(buildingsData?.features || [])
+          .filter((f: any) => f?.properties?.name)
+          .map((f: any, idx: number) => {
+            const ring = f.geometry?.coordinates?.[0] || [];
+            const avgLng = ring.length ? ring.reduce((s: number, c: number[]) => s + c[0], 0) / ring.length : 80.508;
+            const avgLat = ring.length ? ring.reduce((s: number, c: number[]) => s + c[1], 0) / ring.length : 16.464;
+            return {
+              id: f.properties['@id'] || f.id || `blk_${idx}`,
+              name: String(f.properties.name).replace(/\s*\([^)]*\)/g, '').trim(),
+              lat: avgLat,
+              lng: avgLng,
+            };
+          })}
+        onSelectBlock={(b) => navigateToLocation(b.lat, b.lng, b.name)}
         onClose={() => setIsSearchOpen(false)}
         onSearch={(q, cat) => searchIndex.search(q, cat === 'block' ? 'all' : cat)}
         onNavigateTo={(item) => navigateToDestinationItem(item)}

@@ -16,12 +16,21 @@ import { CampusSearchIndex, SearchResultItem } from '../../core/search';
 
 export type SearchCategory = 'all' | 'faculty' | 'lab' | 'equipment' | 'block';
 
+export interface BlockSearchItem {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 interface SearchModalProps {
   isOpen: boolean;
   initialCategory?: SearchCategory;
+  blocks?: BlockSearchItem[];
   onClose: () => void;
   onSearch: (query: string, category: SearchCategory) => SearchResultItem[];
   onNavigateTo: (item: SearchResultItem) => void;
+  onSelectBlock?: (block: BlockSearchItem) => void;
   onAddLocation: (item: SearchResultItem) => void;
   onAddNewDestination?: () => void;
 }
@@ -29,9 +38,11 @@ interface SearchModalProps {
 export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
   initialCategory = 'all',
+  blocks = [],
   onClose,
   onSearch,
   onNavigateTo,
+  onSelectBlock,
   onAddLocation,
   onAddNewDestination,
 }) => {
@@ -213,22 +224,58 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
         {/* Results List */}
         <div className="overflow-y-auto flex-1 min-h-0 divide-y divide-slate-800/60 p-2.5">
-          {recent.length > 0 && (
-            <div className="mb-2 pb-2">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <History className="w-3.5 h-3.5 text-amber-400" />
-                <span>Recent Destinations</span>
-              </div>
-              {recent.map(renderItemRow)}
-            </div>
-          )}
-
-          {results.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-sm">
-              No matching faculty, labs, or equipment found for "{query}".
-            </div>
+          {category === 'block' ? (
+            (() => {
+              const filteredBlocks = blocks.filter(
+                (b) => !query.trim() || b.name.toLowerCase().includes(query.toLowerCase())
+              );
+              if (filteredBlocks.length === 0) {
+                return (
+                  <div className="text-center py-12 text-slate-400 text-sm">
+                    No matching blocks found for "{query}".
+                  </div>
+                );
+              }
+              return filteredBlocks.map((b) => (
+                <div
+                  key={b.id}
+                  onClick={() => {
+                    onSelectBlock?.(b);
+                    onClose();
+                  }}
+                  className="flex items-center justify-between gap-3 px-3 py-3 rounded-xl hover:bg-slate-800/70 cursor-pointer transition"
+                >
+                  <span className="text-sm font-semibold text-white">{b.name}</span>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+                  >
+                    <Navigation className="w-3.5 h-3.5" />
+                    <span>Navigate</span>
+                  </button>
+                </div>
+              ));
+            })()
           ) : (
-            results.map(renderItemRow)
+            <>
+              {recent.filter((r) => r.category === 'faculty').length > 0 && (
+                <div className="mb-2 pb-2">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <History className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Recent Faculty</span>
+                  </div>
+                  {recent.filter((r) => r.category === 'faculty').map(renderItemRow)}
+                </div>
+              )}
+
+              {results.filter((r) => r.category === 'faculty').length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-sm">
+                  No matching faculty found for "{query}".
+                </div>
+              ) : (
+                results.filter((r) => r.category === 'faculty').map(renderItemRow)
+              )}
+            </>
           )}
         </div>
       </div>
