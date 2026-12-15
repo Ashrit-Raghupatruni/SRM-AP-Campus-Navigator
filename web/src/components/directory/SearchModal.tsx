@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { CampusSearchIndex, SearchResultItem } from '../../core/search';
 
-export type SearchCategory = 'all' | 'faculty' | 'lab' | 'equipment';
+export type SearchCategory = 'all' | 'faculty' | 'lab' | 'equipment' | 'block';
 
 interface SearchModalProps {
   isOpen: boolean;

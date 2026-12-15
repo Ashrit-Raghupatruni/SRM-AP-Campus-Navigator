@@ -94,7 +94,7 @@ export default function App() {
 
   // Projected 3D building labels
   const [campusLabels, setCampusLabels] = useState<CampusLabel[]>([]);
-  const [showLabels, setShowLabels] = useState<boolean>(true);
+  const [showLabels, setShowLabels] = useState<boolean>(false);
 
   // Active navigation & user location
   const [currentUserLocation, setCurrentUserLocation] = useState<UserLocation | null>(null);
@@ -594,7 +594,7 @@ export default function App() {
       </div>
 
       {/* Mobile-Only Reference Wireframe Bottom Dock (Premium Glass) */}
-      <div className="flex md:hidden flex-col gap-2.5 absolute inset-x-0 bottom-0 z-40 bg-[#0b1324]/65 backdrop-blur-2xl border-t border-white/15 px-3.5 py-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] pointer-events-auto">
+      <div className="flex md:hidden flex-col gap-1.5 absolute inset-x-0 bottom-0 z-40 bg-[#0b1324]/75 backdrop-blur-2xl border-t border-white/15 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.45)] pointer-events-auto">
         {isWalkMode ? (
           <div className="flex items-center justify-between gap-3">
             {/* Left: 1st POV & 3rd POV */}
@@ -670,46 +670,46 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-1 flex-col gap-2">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCategory('faculty');
+                  setIsSearchOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 backdrop-blur-xl px-3 py-2 text-xs font-bold text-slate-100 shadow-lg transition hover:border-emerald-400/60 active:scale-[0.99]"
+              >
+                <User className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Search Faculty</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCategory('block');
+                  setIsSearchOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 backdrop-blur-xl px-3 py-2 text-xs font-bold text-slate-100 shadow-lg transition hover:border-amber-400/60 active:scale-[0.99]"
+              >
+                <Search className="h-3.5 w-3.5 text-amber-400" />
+                <span>Search Block</span>
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => {
-                setSearchCategory('faculty');
-                setIsSearchOpen(true);
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xl px-4 py-2.5 text-sm font-bold text-slate-100 shadow-lg transition hover:border-emerald-400/60 active:scale-[0.99]"
+              onClick={() => setViewMode(viewMode === '3D' ? '2D' : '3D')}
+              className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border-2 backdrop-blur-xl text-xs font-bold shadow-2xl transition ${
+                viewMode === '2D'
+                  ? 'border-amber-400 bg-amber-500/90 text-slate-950'
+                  : 'border-white/20 bg-white/10 text-white hover:border-amber-400/60'
+              }`}
             >
-              <User className="h-4 w-4 text-emerald-400" />
-              <span>Search Faculty</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchCategory('all');
-                setIsSearchOpen(true);
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xl px-4 py-2.5 text-sm font-bold text-slate-100 shadow-lg transition hover:border-amber-400/60 active:scale-[0.99]"
-            >
-              <Search className="h-4 w-4 text-amber-400" />
-              <span>Search Block</span>
+              {viewMode === '2D' ? <MapIcon className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5 text-amber-400" />}
+              <span>{viewMode === '2D' ? '2D' : '3D'}</span>
+              <span className="text-[9px] font-medium opacity-80">{viewMode === '2D' ? 'Top-Down' : 'Free View'}</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setViewMode(viewMode === '3D' ? '2D' : '3D')}
-            className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border-2 backdrop-blur-xl text-sm font-bold shadow-2xl transition ${
-              viewMode === '2D'
-                ? 'border-amber-400 bg-amber-500/90 text-slate-950'
-                : 'border-white/20 bg-white/10 text-white hover:border-amber-400/60'
-            }`}
-          >
-            {viewMode === '2D' ? <MapIcon className="h-4 w-4" /> : <Box className="h-4 w-4 text-amber-400" />}
-            <span>{viewMode === '2D' ? '2D' : '3D'}</span>
-            <span className="text-[10px] font-medium opacity-80">{viewMode === '2D' ? 'Top-Down' : 'Free View'}</span>
-          </button>
-        </div>
         )}
 
         <div className="grid grid-cols-3 gap-2">
@@ -954,7 +954,7 @@ export default function App() {
         isOpen={isSearchOpen}
         initialCategory={searchCategory}
         onClose={() => setIsSearchOpen(false)}
-        onSearch={(q, cat) => searchIndex.search(q, cat)}
+        onSearch={(q, cat) => searchIndex.search(q, cat === 'block' ? 'all' : cat)}
         onNavigateTo={(item) => navigateToDestinationItem(item)}
         onAddLocation={(item) => {
           setPinnedCoords(null);
@@ -964,7 +964,7 @@ export default function App() {
           setPinnedCoords(null);
           setContributionTarget({
             id: `new_${Date.now()}`,
-            category: searchCategory === 'all' ? 'faculty' : searchCategory,
+            category: searchCategory === 'all' || searchCategory === 'block' ? 'faculty' : searchCategory,
             title: 'New Campus Destination',
             subtitle: '',
             block: 'Location unavailable',
