@@ -394,7 +394,7 @@ export default function App() {
   ];
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden touch-none overscroll-none font-sans select-none bg-[#040810] text-slate-100">
+    <div className="relative w-screen h-dvh overflow-hidden touch-none overscroll-none font-sans select-none bg-[#040810] text-slate-100">
       {/* 2D or 3D Map Viewport */}
       <div className="absolute inset-0">
         <div className="w-full h-full">
