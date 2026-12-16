@@ -46,7 +46,7 @@
         "building:levels": "9",
         "name": "Kaveri Faculty Residence",
         "tourism": "hostel",
-        "category": "FACILITY"
+        "category": "HOSTEL"
       },
       "geometry": {
         "type": "Polygon",
@@ -2165,7 +2165,8 @@
       "properties": {
         "@id": "way/1472341031",
         "leisure": "park",
-        "name": "Flag area"
+        "name": "Flag area",
+        "category": "CASUAL"
       },
       "geometry": {
         "type": "Polygon",
@@ -2506,7 +2507,8 @@
       "properties": {
         "@id": "way/1472466587",
         "leisure": "outdoor_seating",
-        "name": "Tree Court Area"
+        "name": "Tree Court Area",
+        "category": "CASUAL"
       },
       "geometry": {
         "type": "Polygon",
@@ -3315,6 +3317,76 @@
               16.4633705
             ]
           ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "NAB (New Academic Block)",
+        "category": "ACADEMIC"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.50615,
+          16.4626
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Gate 1",
+        "category": "GATE"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.50701,
+          16.46001
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Brahmaputra Hostel",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.5064,
+          16.4652
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Saraswathi Hostel",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.5067,
+          16.4652
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Teesta Hostel",
+        "category": "HOSTEL"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.507,
+          16.4652
         ]
       }
     }

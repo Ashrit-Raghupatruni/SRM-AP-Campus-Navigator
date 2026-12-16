@@ -27,6 +27,7 @@ interface SearchModalProps {
   isOpen: boolean;
   initialCategory?: SearchCategory;
   blocks?: BlockSearchItem[];
+  isBlocksLoading?: boolean;
   onClose: () => void;
   onSearch: (query: string, category: SearchCategory) => SearchResultItem[];
   onNavigateTo: (item: SearchResultItem) => void;
@@ -39,6 +40,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
   initialCategory = 'all',
   blocks = [],
+  isBlocksLoading = false,
   onClose,
   onSearch,
   onNavigateTo,
@@ -225,7 +227,19 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         {/* Results List */}
         <div className="overflow-y-auto flex-1 min-h-0 divide-y divide-slate-800/60 p-2.5">
           {category === 'block' ? (
-            (() => {
+            isBlocksLoading ? (
+              <div className="space-y-2 p-2">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-slate-800/40 px-3 py-3 animate-pulse"
+                  >
+                    <div className="h-4 w-44 rounded bg-slate-700/70" />
+                    <div className="h-7 w-20 rounded-xl bg-slate-700/70" />
+                  </div>
+                ))}
+              </div>
+            ) : (() => {
               const filteredBlocks = blocks.filter(
                 (b) => !query.trim() || b.name.toLowerCase().includes(query.toLowerCase())
               );

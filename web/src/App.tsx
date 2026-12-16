@@ -79,6 +79,21 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchCategory, setSearchCategory] = useState<SearchCategory>('all');
+  const [dbBlocks, setDbBlocks] = useState<Array<{ id: string; name: string; lat: number; lng: number }>>([]);
+  const [isBlocksLoading, setIsBlocksLoading] = useState(false);
+
+  useEffect(() => {
+    if (isSearchOpen && searchCategory === 'block' && dbBlocks.length === 0) {
+      setIsBlocksLoading(true);
+      fetch('/api/blocks')
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((data) => {
+          if (Array.isArray(data?.blocks)) setDbBlocks(data.blocks);
+        })
+        .catch(() => {})
+        .finally(() => setIsBlocksLoading(false));
+    }
+  }, [isSearchOpen, searchCategory, dbBlocks.length]);
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [isAngleLocked, setIsAngleLocked] = useState(false);
   const [isWalkMode, setIsWalkMode] = useState(false);
@@ -531,6 +546,18 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => {
+              setSearchCategory('block');
+              setIsSearchOpen(true);
+            }}
+            className="hidden md:flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-amber-400 text-slate-200 font-bold text-xs transition-all shadow-lg cursor-pointer"
+            title="Search Campus Blocks"
+          >
+            <Search className="w-4 h-4 text-amber-400" />
+            <span>Search Block</span>
+          </button>
+
+          <button
             onClick={() => setShowLabels((prev) => !prev)}
             className={`hidden md:flex items-center gap-1.5 px-3 py-2.5 rounded-2xl backdrop-blur-xl border font-bold text-xs transition-all shadow-lg cursor-pointer ${
               showLabels
@@ -953,19 +980,24 @@ export default function App() {
       <SearchModal
         isOpen={isSearchOpen}
         initialCategory={searchCategory}
-        blocks={(buildingsData?.features || [])
-          .filter((f: any) => f?.properties?.name)
-          .map((f: any, idx: number) => {
-            const ring = f.geometry?.coordinates?.[0] || [];
-            const avgLng = ring.length ? ring.reduce((s: number, c: number[]) => s + c[0], 0) / ring.length : 80.508;
-            const avgLat = ring.length ? ring.reduce((s: number, c: number[]) => s + c[1], 0) / ring.length : 16.464;
-            return {
-              id: f.properties['@id'] || f.id || `blk_${idx}`,
-              name: String(f.properties.name).replace(/\s*\([^)]*\)/g, '').trim(),
-              lat: avgLat,
-              lng: avgLng,
-            };
-          })}
+        isBlocksLoading={isBlocksLoading}
+        blocks={
+          dbBlocks.length > 0
+            ? dbBlocks
+            : (buildingsData?.features || [])
+                .filter((f: any) => f?.properties?.name)
+                .map((f: any, idx: number) => {
+                  const ring = f.geometry?.coordinates?.[0] || [];
+                  const avgLng = ring.length ? ring.reduce((s: number, c: number[]) => s + c[0], 0) / ring.length : 80.508;
+                  const avgLat = ring.length ? ring.reduce((s: number, c: number[]) => s + c[1], 0) / ring.length : 16.464;
+                  return {
+                    id: f.properties['@id'] || f.id || `blk_${idx}`,
+                    name: String(f.properties.name).replace(/\s*\([^)]*\)/g, '').trim(),
+                    lat: avgLat,
+                    lng: avgLng,
+                  };
+                })
+        }
         onSelectBlock={(b) => navigateToLocation(b.lat, b.lng, b.name)}
         onClose={() => setIsSearchOpen(false)}
         onSearch={(q, cat) => searchIndex.search(q, cat === 'block' ? 'all' : cat)}
@@ -1018,10 +1050,15 @@ export default function App() {
           setPinnedCoords(null);
         }}
         onSubmitted={() => {
-          CampusApiClient.fetchDestinations().then((rows) => {
-            searchIndex.loadBackendDestinations(rows);
-            setIndexVersion((v) => v + 1);
-          });
+          // Optimistic UI: update local state & close modal immediately before server responds
+          setIndexVersion((v) => v + 1);
+          setContributionTarget(null);
+          CampusApiClient.fetchDestinations()
+            .then((rows) => {
+              searchIndex.loadBackendDestinations(rows);
+              setIndexVersion((v) => v + 1);
+            })
+            .catch(() => {});
         }}
       />
 

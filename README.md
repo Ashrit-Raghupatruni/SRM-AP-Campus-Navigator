@@ -266,6 +266,7 @@ Detailed technical specifications and GIS audit reports:
 ---
 
 ## 📝 Recent Campus & UI Updates
+- **Database, Caching & Search (`campus_blocks` & `campus_destinations`)**: Added `campus_blocks` table (`GET /api/blocks` with `Cache-Control`), `seed_campus_blocks.ts`, bulk `UNNEST` N+1 fix in `seed_qgis_rooms.ts`, PostgreSQL search/sort indexes in `server/db.ts`, Desktop & Mobile **Search Block** with skeleton loading, and 404 error pages.
 - **Mobile-First Glassmorphic UI & 2D Top-Down View (`web/`)**: Added mobile-only glassmorphic bottom dock (`Search Faculty`, `Search Block`, circular `3D/2D` toggle, `Timeline`, `Recenter`, `Walk` with `1st POV` / `3rd POV` + D-pad), smooth animated 3D-to-2D top-down camera transition, and stripped `(15F)`/`(36F)` floor tags from building labels.
 - **Pedestrian Network (`paths.geojson`)**: Added `Gate 1 Flag Park Connector`, `CV Raman - Sports Ground Connector`, `Ganga West Crosswalk`, `Ganga Vedavathi Crosswalk`, `SRM College Rd Crosswalk 1 & 2`, and `North Plaza Crosswalk 3 & 4`.
 - **Next.js + Three.js Upgrade (`web-next/`)**: Added Next.js 16 App Router frontend with `transpilePackages: ["three"]`, `/api/destinations` Neon PostgreSQL route handler, and responsive Desktop & Mobile UI/UX (`touch-action: none` map canvas, mobile category dropdown, bottom-sheet detail card).

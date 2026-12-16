@@ -69,8 +69,24 @@ export async function runMigrations(): Promise<void> {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_campus_destinations_type_status
       ON campus_destinations (type, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_campus_destinations_sort
+      ON campus_destinations (block_name, floor, cabin_number)`,
+    `CREATE INDEX IF NOT EXISTS idx_campus_destinations_name_lower
+      ON campus_destinations (LOWER(name))`,
+    `CREATE INDEX IF NOT EXISTS idx_campus_destinations_cabin
+      ON campus_destinations (cabin_number)`,
     `CREATE INDEX IF NOT EXISTS idx_location_contributions_status
       ON location_contributions (status, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS campus_blocks (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      category TEXT,
+      lat DOUBLE PRECISION NOT NULL,
+      lng DOUBLE PRECISION NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_campus_blocks_name_lower
+      ON campus_blocks (LOWER(name))`,
   ];
 
   for (const stmt of statements) {

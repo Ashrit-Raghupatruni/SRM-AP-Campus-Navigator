@@ -45,6 +45,18 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+app.get('/api/blocks', async (_req, res) => {
+  try {
+    const { rows } = await dbQuery(
+      `SELECT id, name, category, lat, lng FROM campus_blocks ORDER BY name ASC`
+    );
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+    res.json({ blocks: rows });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Return all campus destination records (verified + pending overrides)
 app.get('/api/destinations', async (_req, res) => {
   try {

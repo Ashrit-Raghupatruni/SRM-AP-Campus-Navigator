@@ -26,7 +26,14 @@ export async function GET() {
        FROM campus_destinations
        ORDER BY block_name ASC, floor ASC, cabin_number ASC`
     );
-    return NextResponse.json({ destinations: res.rows, source: 'neon' });
+    return NextResponse.json(
+      { destinations: res.rows, source: 'neon' },
+      {
+        headers: {
+          'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+        },
+      }
+    );
   } catch (error) {
     return NextResponse.json(
       { destinations: [], source: 'error', message: (error as Error).message },
