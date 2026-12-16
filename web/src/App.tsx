@@ -431,11 +431,14 @@ export default function App() {
               selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
               currentUserLocation={currentUserLocation}
               onSelectBuilding={(name, feature) => {
-                setSelectedBuilding((prev) => {
-                  const next = prev?.name === name ? null : { name, feature };
-                  if (!next) setNavigationTargetName('');
-                  return next;
-                });
+                const norm = (s?: string | null) => (s || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+                const targetNorm = norm(name);
+                if (norm(selectedBuilding?.name) === targetNorm || norm(navigationTargetName) === targetNorm) {
+                  setSelectedBuilding(null);
+                  setNavigationTargetName('');
+                } else {
+                  setSelectedBuilding({ name, feature });
+                }
               }}
               onLabelsUpdate={setCampusLabels}
             />
@@ -444,20 +447,10 @@ export default function App() {
       </div>
 
       {/* Floating 3D Building Pills across 3D screen space */}
-      {viewMode === '3D' && !isWalkMode && (showLabels || selectedBuilding || navigationTargetName) && (
+      {viewMode === '3D' && !isWalkMode && showLabels && (
         <div className="absolute inset-0 pointer-events-none z-20">
           {campusLabels.map((lbl) => {
             if (!lbl.visible) return null;
-            if (!showLabels) {
-              const target = (selectedBuilding?.name || navigationTargetName || '')
-                .replace(/\s*\([^)]*\)/g, '')
-                .trim()
-                .toLowerCase();
-              const lblClean = lbl.name.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-              if (!target || (lblClean !== target && !lblClean.includes(target) && !target.includes(lblClean))) {
-                return null;
-              }
-            }
             if (activeFilter !== 'All' && lbl.category !== activeFilter) return null;
 
             return (
