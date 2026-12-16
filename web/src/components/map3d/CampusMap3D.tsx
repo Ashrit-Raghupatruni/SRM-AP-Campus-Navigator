@@ -389,8 +389,10 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     // Natural Green Campus Turf Ground (2.2km x 2.2km)
     const groundGeo = new THREE.PlaneGeometry(2200, 2200);
+    const grassTex = getCampusGrassTexture();
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x1b5e36,
+      map: grassTex,
+      color: 0xffffff,
       roughness: 0.92,
       metalness: 0.02,
     });
