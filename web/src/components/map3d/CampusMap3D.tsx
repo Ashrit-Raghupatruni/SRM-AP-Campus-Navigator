@@ -32,6 +32,7 @@ interface CampusMap3DProps {
   walkPov: '1st' | '3rd';
   isAngleLocked: boolean;
   is2DLocked?: boolean;
+  selectedBuildingName?: string | null;
   currentUserLocation?: UserLocation | null;
   onSelectBuilding: (name: string, feature: any) => void;
   onLabelsUpdate?: (labels: CampusLabel[]) => void;
@@ -105,6 +106,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       walkPov,
       isAngleLocked,
       is2DLocked = false,
+      selectedBuildingName = null,
       currentUserLocation = null,
       onSelectBuilding,
       onLabelsUpdate,
@@ -151,6 +153,41 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   const walkPosRef = useRef(new THREE.Vector3(25.0, 1.8, 80.0));
   const walkHeadingRef = useRef(-Math.PI / 2);
   const walkPitchRef = useRef(0.0);
+
+  const highlightedMeshesRef = useRef<Array<{ mesh: THREE.Mesh; origMat: THREE.Material | THREE.Material[] }>>([]);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+
+    // Restore exact original materials on previously highlighted meshes
+    for (const { mesh, origMat } of highlightedMeshesRef.current) {
+      mesh.material = origMat;
+    }
+    highlightedMeshesRef.current = [];
+
+    const cleanTarget = selectedBuildingName
+      ? selectedBuildingName.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase()
+      : null;
+    if (!cleanTarget) return;
+
+    scene.traverse((obj: any) => {
+      const uName = obj.userData?.name
+        ? String(obj.userData.name).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase()
+        : '';
+      if (uName && uName === cleanTarget) {
+        obj.traverse((child: any) => {
+          if (child.isMesh && child.material && !Array.isArray(child.material) && child.material.emissive) {
+            highlightedMeshesRef.current.push({ mesh: child, origMat: child.material });
+            const cloned = child.material.clone();
+            cloned.emissive.setHex(0xf59e0b);
+            cloned.emissiveIntensity = 0.42;
+            child.material = cloned;
+          }
+        });
+      }
+    });
+  }, [selectedBuildingName]);
 
   // Keep live refs for isWalkMode, walkPov, and isAngleLocked to avoid stale closures & scene teardown
   const isWalkModeRef = useRef(isWalkMode);

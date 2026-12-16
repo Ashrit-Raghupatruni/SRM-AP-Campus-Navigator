@@ -428,8 +428,11 @@ export default function App() {
               walkPov={walkPov}
               isAngleLocked={isAngleLocked}
               is2DLocked={viewMode === '2D'}
+              selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
               currentUserLocation={currentUserLocation}
-              onSelectBuilding={(name, feature) => setSelectedBuilding({ name, feature })}
+              onSelectBuilding={(name, feature) => {
+                setSelectedBuilding((prev) => (prev?.name === name ? null : { name, feature }));
+              }}
               onLabelsUpdate={setCampusLabels}
             />
           </Suspense>
@@ -437,10 +440,20 @@ export default function App() {
       </div>
 
       {/* Floating 3D Building Pills across 3D screen space */}
-      {viewMode === '3D' && !isWalkMode && showLabels && (
+      {viewMode === '3D' && !isWalkMode && (showLabels || selectedBuilding || navigationTargetName) && (
         <div className="absolute inset-0 pointer-events-none z-20">
           {campusLabels.map((lbl) => {
             if (!lbl.visible) return null;
+            if (!showLabels) {
+              const target = (selectedBuilding?.name || navigationTargetName || '')
+                .replace(/\s*\([^)]*\)/g, '')
+                .trim()
+                .toLowerCase();
+              const lblClean = lbl.name.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+              if (!target || (lblClean !== target && !lblClean.includes(target) && !target.includes(lblClean))) {
+                return null;
+              }
+            }
             if (activeFilter !== 'All' && lbl.category !== activeFilter) return null;
 
             return (
@@ -493,7 +506,10 @@ export default function App() {
                 const itemBlock = (item.block || '').toLowerCase();
                 return itemBlock !== 'location unavailable' && (itemBlock.includes(bName) || bName.includes(itemBlock));
               })}
-              onClose={() => setSelectedBuilding(null)}
+              onClose={() => {
+                setSelectedBuilding(null);
+                setNavigationTargetName('');
+              }}
               onNavigateTo={(item) => navigateToDestinationItem(item)}
               onAddLocation={(item) => {
                 setPinnedCoords(null);
@@ -509,26 +525,14 @@ export default function App() {
         <div className="flex items-center gap-1.5 md:gap-2">
           <button
             onClick={() => {
-              setSearchCategory('all');
+              setSearchCategory('faculty');
               setIsSearchOpen(true);
             }}
-            className="hidden md:flex items-center gap-3 bg-[#0b1324]/95 backdrop-blur-xl border border-amber-500/40 hover:border-amber-400 rounded-2xl px-4 py-2.5 shadow-2xl text-slate-300 hover:text-white transition-all w-72 sm:w-80 group cursor-pointer"
+            className="hidden md:flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[#0b1324]/90 backdrop-blur-xl border border-slate-700/60 hover:border-emerald-400 text-slate-200 font-bold text-xs transition-all shadow-lg cursor-pointer"
+            title="Search Faculty"
           >
-            <Navigation className="w-4 h-4 text-amber-400" />
-            <span className="text-xs font-semibold text-slate-300 truncate">
-              Navigate to: Faculty...
-            </span>
-          </button>
-
-          <button
-            onClick={() => {
-              setSearchCategory('all');
-              setIsSearchOpen(true);
-            }}
-            className="p-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-lg cursor-pointer"
-            title="Navigate to Faculty, Labs, or Equipment"
-          >
-            <Search className="w-4 h-4" />
+            <User className="w-4 h-4 text-emerald-400" />
+            <span>Search Faculty</span>
           </button>
 
           {/* Mobile Dropdown Toggle for Filters & Quick Actions */}
