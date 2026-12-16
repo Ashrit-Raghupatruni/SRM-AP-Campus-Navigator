@@ -162,6 +162,11 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     // Restore exact original materials on previously highlighted meshes
     for (const { mesh, origMat } of highlightedMeshesRef.current) {
+      if (!Array.isArray(mesh.material) && (mesh.material as any).emissive) {
+        (mesh.material as any).emissive.setHex(0x000000);
+        (mesh.material as any).emissiveIntensity = 0;
+        (mesh.material as any).dispose?.();
+      }
       mesh.material = origMat;
     }
     highlightedMeshesRef.current = [];
