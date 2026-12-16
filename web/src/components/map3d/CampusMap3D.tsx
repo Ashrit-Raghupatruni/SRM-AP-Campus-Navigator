@@ -393,9 +393,6 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       color: 0x1b5e36,
       roughness: 0.92,
       metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: 2,
-      polygonOffsetUnits: 2,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
