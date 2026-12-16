@@ -431,7 +431,11 @@ export default function App() {
               selectedBuildingName={selectedBuilding?.name || navigationTargetName || null}
               currentUserLocation={currentUserLocation}
               onSelectBuilding={(name, feature) => {
-                setSelectedBuilding((prev) => (prev?.name === name ? null : { name, feature }));
+                setSelectedBuilding((prev) => {
+                  const next = prev?.name === name ? null : { name, feature };
+                  if (!next) setNavigationTargetName('');
+                  return next;
+                });
               }}
               onLabelsUpdate={setCampusLabels}
             />
