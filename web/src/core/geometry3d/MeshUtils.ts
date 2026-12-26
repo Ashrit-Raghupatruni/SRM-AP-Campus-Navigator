@@ -10,6 +10,34 @@ export interface ArchitecturalMeshResult {
   floors: number;
 }
 
+const materialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+/**
+ * Returns a shared MeshStandardMaterial from cache to reduce GPU state changes
+ * and memory overhead across all specialized building generators.
+ */
+export function getSharedBuildingMaterial(
+  color: number,
+  roughness = 0.45,
+  metalness = 0.15,
+  emissive = 0x000000,
+  emissiveIntensity = 0.0
+): THREE.MeshStandardMaterial {
+  const key = `${color}|${roughness.toFixed(2)}|${metalness.toFixed(2)}|${emissive}|${emissiveIntensity.toFixed(2)}`;
+  const existing = materialCache.get(key);
+  if (existing) return existing;
+
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness,
+    emissive,
+    emissiveIntensity,
+  });
+  materialCache.set(key, mat);
+  return mat;
+}
+
 /**
  * Creates an oriented box mesh between two 3D corners with given material.
  */
@@ -28,13 +56,10 @@ export function createBoxMesh(
   const depth = Math.abs(maxZ - minZ);
 
   const geo = new THREE.BoxGeometry(width, height, depth);
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness,
-    emissive,
-    emissiveIntensity,
-  });
+  // Keep unique materials for emissive window panels that animate day/night; share static materials
+  const mat = emissiveIntensity > 0
+    ? new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity })
+    : getSharedBuildingMaterial(color, roughness, metalness, emissive, emissiveIntensity);
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);

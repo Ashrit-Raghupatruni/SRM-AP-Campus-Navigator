@@ -169,16 +169,60 @@ export class CampusLandmarksGenerator {
     rimMesh.position.set(0, 0.28, 0);
     fountainGroup.add(rimMesh);
 
-    // Oval water surface
+    // Oval water surface with animated ripple + Fresnel transparency shader
+    const waterTimeUniform = { value: 0 };
+    const waterMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: waterTimeUniform,
+        uDeepColor: { value: new THREE.Color(isNight ? 0x082f49 : 0x0369a1) },
+        uShallowColor: { value: new THREE.Color(isNight ? 0x0284c7 : 0x38bdf8) },
+      },
+      vertexShader: `
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPos.xyz;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uDeepColor;
+        uniform vec3 uShallowColor;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        void main() {
+          vec2 centered = (vUv - 0.5) * 2.0;
+          float dist = length(centered);
+          float rippleA = sin(dist * 24.0 - uTime * 3.8) * 0.5 + 0.5;
+          float rippleB = sin(dist * 40.0 - uTime * 5.2 + 1.5) * 0.5 + 0.5;
+          float wave = sin(vWorldPos.x * 3.2 + uTime * 2.4) * cos(vWorldPos.z * 3.5 - uTime * 2.1);
+          vec3 n = normalize(vNormal + vec3(wave * 0.22, 0.0, (rippleA - 0.5) * 0.28));
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
+          vec3 halfVec = normalize(sunDir + viewDir);
+          float spec = pow(max(dot(n, halfVec), 0.0), 48.0);
+          float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 2.2);
+          float foamRing = smoothstep(0.35, 0.0, abs(dist - 0.22)) * 0.45;
+          vec3 skyRefl = vec3(0.68, 0.88, 1.0);
+          vec3 col = mix(uDeepColor, uShallowColor, fresnel * 0.55 + rippleA * 0.30 + rippleB * 0.15);
+          col = mix(col, skyRefl, fresnel * 0.55);
+          col += vec3(0.95, 0.98, 1.0) * (spec * 0.9 + foamRing);
+          float alpha = clamp(mix(0.48, 0.92, fresnel + foamRing * 0.5), 0.45, 0.95);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
     const waterMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(basinR, basinR, 0.42, 32),
-      new THREE.MeshStandardMaterial({
-        color: 0x0ea5e9,
-        roughness: 0.15,
-        metalness: 0.35,
-        transparent: true,
-        opacity: 0.85,
-      })
+      waterMat
     );
     waterMesh.scale.set(1.45, 1, 0.85);
     waterMesh.position.set(0, 0.32, 0);
@@ -193,11 +237,27 @@ export class CampusLandmarksGenerator {
     fountainGroup.add(bigRock);
 
     const waterJet = new THREE.Mesh(
-      new THREE.ConeGeometry(0.45, 1.8, 12, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+      new THREE.ConeGeometry(0.42, 2.2, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
     );
-    waterJet.position.set(0, 2.2, 0);
+    waterJet.position.set(0, 2.3, 0);
     fountainGroup.add(waterJet);
+
+    // Outer spray sheath + base splash foam ring
+    const waterJetOuter = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 1.9, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    waterJetOuter.position.set(0, 1.95, 0);
+    fountainGroup.add(waterJetOuter);
+
+    const splashFoam = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 1.85, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    );
+    splashFoam.rotation.x = -Math.PI / 2;
+    splashFoam.position.set(0, 0.54, 0);
+    fountainGroup.add(splashFoam);
 
     // 6 Swimming Ducks (2 white + 4 brown/normal)
     const ducks: { mesh: THREE.Group; radius: number; speed: number; phase: number }[] = [];
@@ -295,6 +355,7 @@ export class CampusLandmarksGenerator {
     addTree(messLawnCX + 14.0, messLawnCZ + 26.0, 1.15);
 
     const updateLandmarks = (timeSeconds: number) => {
+      waterTimeUniform.value = timeSeconds;
       // Animate swimming ducks in smooth oval paths around the fountain rock
       for (const d of ducks) {
         const angle = timeSeconds * d.speed + d.phase;

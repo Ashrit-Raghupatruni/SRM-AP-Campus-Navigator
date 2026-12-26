@@ -75,10 +75,21 @@ export class SpatialChunkManager {
     });
   }
 
+  private disposeGroup(group: THREE.Group) {
+    group.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.geometry?.dispose();
+        // Shared materials cached in MeshUtils are intentionally preserved across chunk reloads
+      }
+    });
+    group.clear();
+  }
+
   clear() {
     this.chunks.forEach((c) => {
       this.scene.remove(c.group);
-      c.group.clear();
+      this.disposeGroup(c.group);
     });
     this.chunks.clear();
   }

@@ -6,6 +6,13 @@ import { ProceduralRoadBuilder } from '../../core/geometry3d/ProceduralRoadBuild
 import { FlagAndParkingGenerator } from '../../core/geometry3d/FlagAndParkingGenerator';
 import { Gate1EntranceGenerator } from '../../core/geometry3d/Gate1EntranceGenerator';
 import { CampusLandmarksGenerator } from '../../core/geometry3d/CampusLandmarksGenerator';
+import { ProceduralTextureFactory } from '../../core/geometry3d/ProceduralTextureFactory';
+import { CampusVegetationSystem } from '../../core/geometry3d/CampusVegetationSystem';
+import { CampusPropsSystem } from '../../core/geometry3d/CampusPropsSystem';
+import { CampusWeatherService } from '../../core/weather/CampusWeatherService';
+import { getOverrideWeatherState, mapWeatherToVisualState } from '../../core/weather/WeatherMapper';
+import { WeatherOverrideMode, WeatherVisualState } from '../../core/weather/WeatherTypes';
+import { RainParticleSystem } from '../../core/weather/RainParticleSystem';
 import { SportsAndFoodCourtGenerator } from '../../core/geometry3d/SportsAndFoodCourtGenerator';
 import { SolarInfo, RouteResult, CampusLabel } from '../../types/campus';
 import { UserLocation } from '../../core/geolocation';
@@ -137,6 +144,16 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   const flagParkingGroupRef = useRef<THREE.Group | null>(null);
   const gate1GroupRef = useRef<THREE.Group | null>(null);
   const landmarksGroupRef = useRef<THREE.Group | null>(null);
+  const vegetationGroupRef = useRef<THREE.Group | null>(null);
+  const vegetationDisposerRef = useRef<(() => void) | null>(null);
+  const vegetationWindRef = useRef<((t: number) => void) | null>(null);
+  const propsGroupRef = useRef<THREE.Group | null>(null);
+  const propsDisposerRef = useRef<(() => void) | null>(null);
+  const weatherServiceRef = useRef<CampusWeatherService | null>(null);
+  const weatherVisualRef = useRef<WeatherVisualState>(
+    mapWeatherToVisualState(new CampusWeatherService().getState())
+  );
+  const weatherOverrideRef = useRef<WeatherOverrideMode>('live');
   const landmarksUpdaterRef = useRef<((t: number) => void) | null>(null);
   const roadsGroupRef = useRef<THREE.Group | null>(null);
 
@@ -402,17 +419,66 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     sunLight.shadow.camera.top = d;
     sunLight.shadow.camera.bottom = -d;
     sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.radius = 2.0;
     scene.add(sunLight);
     sunLightRef.current = sunLight;
 
-    // Natural Green Campus Turf Ground (2.2km x 2.2km)
+    // Stage 6: Visibility-responsive atmospheric fog (kept near-invisible when clear)
+    scene.fog = new THREE.FogExp2(0xdbeafe, 0.00015);
+
+    // Stage 6 CP5: Lightweight rain particle system (hidden in dry weather)
+    const rainSystem = RainParticleSystem.create();
+    scene.add(rainSystem.points);
+
+    // Start live Open-Meteo weather polling (12-min interval, safe fallback)
+    const weatherSvc = new CampusWeatherService();
+    weatherServiceRef.current = weatherSvc;
+    const unsubWeather = weatherSvc.subscribe((liveState) => {
+      if (weatherOverrideRef.current === 'live') {
+        weatherVisualRef.current = mapWeatherToVisualState(liveState);
+      }
+    });
+    weatherSvc.start();
+
+    // Developer console override hook: window.__setWeatherOverride('clear'|'overcast'|'fog'|'night'|'rain'|'live')
+    (window as any).__setWeatherOverride = (mode: WeatherOverrideMode) => {
+      weatherOverrideRef.current = mode;
+      const override = getOverrideWeatherState(mode);
+      weatherVisualRef.current = mapWeatherToVisualState(override ?? weatherSvc.getState());
+      const wvNow = weatherVisualRef.current;
+      if (sunLightRef.current) {
+        const baseSun = mode === 'night' ? 1.2 : 1.6;
+        sunLightRef.current.intensity = baseSun * (0.38 + wvNow.directSunIntensity * 0.72);
+        sunLightRef.current.shadow.radius = 1.6 + wvNow.cloudiness * 3.4;
+      }
+      if (hemiLightRef.current) {
+        hemiLightRef.current.intensity = (mode === 'night' ? 0.55 : 0.95) * (0.7 + wvNow.diffuseLightIntensity * 0.55);
+      }
+      if (ambientLightRef.current) {
+        ambientLightRef.current.intensity = (mode === 'night' ? 0.35 : 0.45) * (0.75 + wvNow.diffuseLightIntensity * 0.5);
+      }
+      // Stage 6 CP4: Sync existing building window emissive panels on weather/night override
+      const emissiveMult = mode === 'night' ? 1.0 : wvNow.nightLightMultiplier;
+      for (const wp of windowPanelsRef.current) {
+        const mat = wp.mesh.material as THREE.MeshStandardMaterial;
+        if (!mat || !mat.emissive) continue;
+        mat.emissive.setHex(emissiveMult > 0.4 ? wp.nightColor : wp.dayColor);
+        mat.emissiveIntensity = emissiveMult > 0.4 ? 0.85 * emissiveMult : 0.08 * emissiveMult;
+      }
+      return weatherVisualRef.current;
+    };
+
+    // Natural Green Campus Turf Ground (2.2km x 2.2km) — Stage 2 Procedural PBR
     const groundGeo = new THREE.PlaneGeometry(2200, 2200);
-    const grassTex = getCampusGrassTexture();
+    const turfPBR = ProceduralTextureFactory.acquireTurf(false, 48);
     const groundMat = new THREE.MeshStandardMaterial({
-      map: grassTex,
+      map: turfPBR.map,
+      roughnessMap: turfPBR.roughnessMap,
+      bumpMap: turfPBR.bumpMap,
+      bumpScale: 0.25,
       color: 0xffffff,
-      roughness: 0.92,
-      metalness: 0.02,
+      roughness: 0.94,
+      metalness: 0.0,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
@@ -450,6 +516,8 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     if (flagParkingGroupRef.current) scene.add(flagParkingGroupRef.current);
     if (gate1GroupRef.current) scene.add(gate1GroupRef.current);
     if (landmarksGroupRef.current) scene.add(landmarksGroupRef.current);
+    if (vegetationGroupRef.current) scene.add(vegetationGroupRef.current);
+    if (propsGroupRef.current) scene.add(propsGroupRef.current);
     if (roadsGroupRef.current) scene.add(roadsGroupRef.current);
 
     // Mouse handlers for Orbit, Pan & 3D Click
@@ -865,6 +933,21 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
         cameraRef.current.lookAt(currentCamLookRef.current);
       }
 
+      // Stage 6 Checkpoints 2 & 3: smooth fog & shadow softness only (no light-intensity fighting with solarInfo)
+      const wv = weatherVisualRef.current;
+      const wLerp = 0.05;
+      if (scene.fog && (scene.fog as THREE.FogExp2).isFogExp2) {
+        const fog = scene.fog as THREE.FogExp2;
+        if (Math.abs(wv.fogDensity - fog.density) > 0.00001) {
+          fog.density += (wv.fogDensity - fog.density) * wLerp;
+        }
+        const targetFogHex = wv.condition === 'fog' ? 0xcbd5e1 : wv.rainIntensity > 0.2 ? 0x94a3b8 : 0xdbeafe;
+        fog.color.r += (((targetFogHex >> 16) & 255) / 255 - fog.color.r) * wLerp;
+        fog.color.g += (((targetFogHex >> 8) & 255) / 255 - fog.color.g) * wLerp;
+        fog.color.b += ((targetFogHex & 255) / 255 - fog.color.b) * wLerp;
+      }
+      rainSystem.update(0.016, wv.rainIntensity, wv.windStrength, wv.windDirectionRad);
+
       renderer.render(scene, camera);
 
       // Throttle 3D -> 2D screen label projections (~10fps) to prevent React re-render storms
@@ -931,6 +1014,11 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       dom.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      unsubWeather();
+      weatherSvc.stop();
+      rainSystem.dispose();
+      scene.remove(rainSystem.points);
+      delete (window as any).__setWeatherOverride;
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.dispose();
@@ -953,7 +1041,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
     sunLightRef.current.position.set(sunX, Math.max(sunY, -100), sunZ);
 
-    if (isNight) {
+    if (isNight || weatherOverrideRef.current === 'night') {
       sceneRef.current.background = new THREE.Color(0x0a101d);
       sceneRef.current.fog = new THREE.FogExp2(0x0a101d, 0.0003);
 
@@ -1111,6 +1199,33 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     landmarksUpdaterRef.current = updateLandmarks;
     scene.add(landmarksGroup);
 
+    // Stage 3: Instanced Procedural Campus Vegetation (with polygon & road/path width exclusion + wind shader)
+    if (vegetationGroupRef.current && scene) scene.remove(vegetationGroupRef.current);
+    if (vegetationDisposerRef.current) vegetationDisposerRef.current();
+    const veg = CampusVegetationSystem.generate(solarInfo.isNight, {
+      buildingsGeoJSON,
+      roadsGeoJSON,
+      pathsGeoJSON,
+      sportsGeoJSON,
+    });
+    vegetationGroupRef.current = veg.group;
+    vegetationDisposerRef.current = veg.dispose;
+    vegetationWindRef.current = veg.updateWind;
+    scene.add(veg.group);
+
+    // Stage 5: Instanced Campus Props (benches, streetlights, dustbins, signboards, bike stands)
+    if (propsGroupRef.current && scene) scene.remove(propsGroupRef.current);
+    if (propsDisposerRef.current) propsDisposerRef.current();
+    const propsRes = CampusPropsSystem.generate(solarInfo.isNight, {
+      buildingsGeoJSON,
+      roadsGeoJSON,
+      pathsGeoJSON,
+      sportsGeoJSON,
+    });
+    propsGroupRef.current = propsRes.group;
+    propsDisposerRef.current = propsRes.dispose;
+    scene.add(propsRes.group);
+
     return () => {
       flagUpdaterRef.current = null;
       landmarksUpdaterRef.current = null;
@@ -1118,6 +1233,17 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
       if (flagParkingGroupRef.current && scene) scene.remove(flagParkingGroupRef.current);
       if (gate1GroupRef.current && scene) scene.remove(gate1GroupRef.current);
       if (landmarksGroupRef.current && scene) scene.remove(landmarksGroupRef.current);
+      if (vegetationGroupRef.current && scene) scene.remove(vegetationGroupRef.current);
+      if (vegetationDisposerRef.current) {
+        vegetationDisposerRef.current();
+        vegetationDisposerRef.current = null;
+      }
+      vegetationWindRef.current = null;
+      if (propsGroupRef.current && scene) scene.remove(propsGroupRef.current);
+      if (propsDisposerRef.current) {
+        propsDisposerRef.current();
+        propsDisposerRef.current = null;
+      }
     };
   }, [buildingsGeoJSON]);
 
