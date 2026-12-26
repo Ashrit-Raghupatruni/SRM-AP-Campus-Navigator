@@ -154,6 +154,22 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
   const walkHeadingRef = useRef(-Math.PI / 2);
   const walkPitchRef = useRef(0.0);
 
+  // Smoothly pan camera to focus on the selected block
+  useEffect(() => {
+    if (!selectedBuildingName) return;
+    const norm = (s: string) => s.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+    const target = norm(selectedBuildingName);
+    if (!target) return;
+    const match = labelAnchorsRef.current.find((a) => {
+      const aNorm = norm(a.name);
+      return aNorm === target || aNorm.includes(target) || target.includes(aNorm);
+    });
+    if (match) {
+      panOffsetRef.current.x = match.pos.x;
+      panOffsetRef.current.z = match.pos.z;
+    }
+  }, [selectedBuildingName]);
+
   // Keep live refs for isWalkMode, walkPov, and isAngleLocked to avoid stale closures & scene teardown
   const isWalkModeRef = useRef(isWalkMode);
   isWalkModeRef.current = isWalkMode;
@@ -380,7 +396,7 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 10;
     sunLight.shadow.camera.far = 1400;
-    const d = 450;
+    const d = 600;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
@@ -1058,6 +1074,13 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
     );
 
     buildingRootGroupRef.current = rootGroup;
+    rootGroup.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const m = obj as THREE.Mesh;
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
     scene.add(rootGroup);
     buildingMeshesRef.current = buildingMeshes;
     windowPanelsRef.current = windows;
@@ -1235,32 +1258,13 @@ export const CampusMap3D = forwardRef<CampusMap3DHandle, CampusMap3DProps>(
 
       if (cleanPoints.length >= 2) {
         const curve = new THREE.CatmullRomCurve3(cleanPoints, false, 'catmullrom', 0.15);
-        const tubularSegments = Math.max(24, cleanPoints.length * 6);
-        const tubeGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.75, 8, false);
-        const tubeMat = new THREE.MeshStandardMaterial({
-          color: 0x0284c7,
-          emissive: 0x38bdf8,
-          emissiveIntensity: 0.9,
-          roughness: 0.25,
-          metalness: 0.1,
-        });
-        routeGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
 
-        // Outer soft glow halo tube
-        const haloGeo = new THREE.TubeGeometry(curve, tubularSegments, 1.35, 8, false);
-        const haloMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.28,
-        });
-        routeGroup.add(new THREE.Mesh(haloGeo, haloMat));
-
-        // Spaced 3D directional chevron cones along the route
+        // Spaced 3D blue directional chevron cones along the route (no straight line)
         const totalLen = curve.getLength();
         const stepDist = 14;
         const chevronGeo = new THREE.ConeGeometry(0.95, 2.2, 4);
         chevronGeo.rotateX(Math.PI / 2);
-        const chevronMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const chevronMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
         for (let d = 8; d < totalLen - 6; d += stepDist) {
           const u = d / totalLen;
           const pos = curve.getPointAt(u);

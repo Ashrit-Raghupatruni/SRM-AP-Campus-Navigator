@@ -145,23 +145,7 @@ export class CampusLandmarksGenerator {
       group.add(pMesh);
     }
 
-    // =========================================================================
-    // 2. ROADSIDE GREEN MEDIAN WITH TREES (Beside V-Block & JC Bose)
-    // =========================================================================
-    const medianX = jcB ? jcB.maxX + 12.0 : 161.0;
-    const medianZ = vBlockB ? vBlockB.cz + 30.0 : -115.0;
-    const medianLen = 130.0;
-    const medianMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 0.16, medianLen),
-      foliageLightMat
-    );
-    medianMesh.position.set(medianX, 0.08, medianZ);
-    medianMesh.receiveShadow = true;
-    group.add(medianMesh);
-
-    for (let tz = -172.0; tz <= -58.0; tz += 12.0) {
-      addTree(medianX, tz, 0.85);
-    }
+    // Roadside green median removed per user request.
 
     // =========================================================================
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS

@@ -146,22 +146,90 @@ export class CampusLandmarksGenerator {
     }
 
     // =========================================================================
-    // 2. ROADSIDE GREEN MEDIAN WITH TREES (Beside V-Block & JC Bose)
+    // 2. ROADSIDE GREEN MEDIAN WITH TREES & BUSHES (Beside V-Block & JC Bose)
+    //    Matched to satellite view: dense wide tree cluster at the top end,
+    //    alternating trees & bushes in the middle, plain grass & bushes on the rest.
     // =========================================================================
     const medianX = jcB ? jcB.maxX + 12.0 : 161.0;
     const medianZ = vBlockB ? vBlockB.cz + 30.0 : -115.0;
     const medianLen = 130.0;
     const medianMesh = new THREE.Mesh(
       new THREE.BoxGeometry(4.2, 0.16, medianLen),
-      foliageLightMat
+      new THREE.MeshStandardMaterial({ color: isNight ? 0x1a3a22 : 0x3b7a44, roughness: 0.92 })
     );
     medianMesh.position.set(medianX, 0.08, medianZ);
     medianMesh.receiveShadow = true;
     group.add(medianMesh);
 
-    for (let tz = -172.0; tz <= -58.0; tz += 12.0) {
-      addTree(medianX, tz, 0.85);
-    }
+    const canopyColors = isNight
+      ? [0x0d2f1a, 0x1c3a1d, 0x254824, 0x325228]
+      : [0x164b2a, 0x315d32, 0x3f783c, 0x568c43, 0x79a95a];
+    const canopyMats = canopyColors.map(
+      (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88 })
+    );
+
+    const addMedianTree = (x: number, z: number, scale: number, matIdx: number) => {
+      const mat = canopyMats[matIdx % canopyMats.length];
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 2.4 * scale, 7),
+        trunkMat
+      );
+      trunk.position.set(x, 1.2 * scale, z);
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const main = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 * scale, 1), mat);
+      main.scale.set(1.15, 0.85, 1.05);
+      main.position.set(x, 3.1 * scale, z);
+      main.castShadow = true;
+      main.receiveShadow = true;
+      group.add(main);
+
+      const sideA = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * scale, 1), mat);
+      sideA.position.set(x + 0.85 * scale, 2.75 * scale, z + 0.45 * scale);
+      sideA.castShadow = true;
+      group.add(sideA);
+
+      const sideB = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * scale, 1), mat);
+      sideB.position.set(x - 0.8 * scale, 2.7 * scale, z - 0.4 * scale);
+      sideB.castShadow = true;
+      group.add(sideB);
+    };
+
+    const addBush = (x: number, z: number, scale: number, matIdx: number) => {
+      const mat = canopyMats[matIdx % canopyMats.length];
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 * scale, 0), mat);
+      bush.scale.set(1.2, 0.65, 1.1);
+      bush.position.set(x, 0.42 * scale, z);
+      bush.castShadow = true;
+      bush.receiveShadow = true;
+      group.add(bush);
+    };
+
+    // Dense wide cluster at the north end (widest part of median)
+    const zStart = medianZ - medianLen / 2;
+    addMedianTree(medianX, zStart + 8, 1.15, 0);
+    addMedianTree(medianX - 1.1, zStart + 13.5, 1.0, 1);
+    addMedianTree(medianX + 1.1, zStart + 17, 1.05, 2);
+    addMedianTree(medianX, zStart + 22, 1.1, 0);
+    addBush(medianX - 1.2, zStart + 10.5, 0.85, 3);
+    addBush(medianX + 1.2, zStart + 19.5, 0.9, 2);
+
+    // Middle section: spaced trees with bushes between them
+    addMedianTree(medianX - 0.5, zStart + 32, 0.95, 2);
+    addBush(medianX + 0.8, zStart + 37.5, 0.8, 3);
+    addBush(medianX - 0.7, zStart + 42, 0.75, 1);
+    addMedianTree(medianX + 0.4, zStart + 48, 0.9, 1);
+    addBush(medianX - 0.6, zStart + 54, 0.85, 4);
+    addMedianTree(medianX - 0.3, zStart + 62, 1.0, 2);
+    addBush(medianX + 0.9, zStart + 68, 0.8, 3);
+    addMedianTree(medianX + 0.3, zStart + 76, 0.88, 0);
+
+    // Remaining section: mostly plain grass with occasional low bushes
+    addBush(medianX - 0.5, zStart + 86, 0.75, 3);
+    addBush(medianX + 0.6, zStart + 94, 0.7, 2);
+    addBush(medianX, zStart + 104, 0.8, 1);
+    addBush(medianX - 0.4, zStart + 116, 0.72, 3);
 
     // =========================================================================
     // 3. VEDAVATHI WATER FOUNTAIN WITH BIG ROCK & 6 SWIMMING DUCKS
